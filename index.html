@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BW · Tablero de horas</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--s1:#fff;--tx:#191919;--tx2:#666;--line:#e4e4e0;--grid:#ededea;--accent:#257de0;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#7c5cd6;--ok:#008a17;--warn:#b57a00;--bad:#d92d20;--okbg:#e6f4e8;--warnbg:#fdf3dc;--badbg:#fde8e6}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121212;--s1:#191919;--tx:#efefef;--tx2:#9c9c9c;--line:#2e2e2c;--grid:#262624;--accent:#338ced;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#9b83e8;--ok:#0aac23;--warn:#d28e05;--bad:#f0584c;--okbg:#14301a;--warnbg:#33290d;--badbg:#3a1815}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--s1);border-bottom:1px solid var(--line);padding:16px 24px 12px;position:sticky;top:0;z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+h1{font-size:19px;margin:0;font-weight:650}.sub{color:var(--tx2);font-size:12.5px}
+.fee{cursor:pointer;font-weight:650;font-size:14px;color:var(--tx);user-select:none}.fee input{position:absolute;opacity:0;width:0;height:0}.fee .sw{width:40px;height:22px;border-radius:11px;background:#c4c9d1;position:relative;transition:background .2s;flex:none}.fee .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}.fee input:checked+.sw{background:#16a34a}.fee input:checked+.sw::after{left:20px}.fee input:focus-visible+.sw{outline:2px solid #16a34a;outline-offset:2px}
+.upd{background:#0f172a;color:#fff;font-size:13px;font-weight:600;padding:7px 20px;text-align:center}
+.msel{font-size:12px;color:var(--tx2);display:flex;gap:8px;align-items:center}.msel select{font-weight:650;font-size:14px}
+.month{min-width:300px;flex:1;max-width:520px}.mbar{height:10px;background:var(--grid);border-radius:5px;position:relative;margin:6px 0 3px;overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--accent);border-radius:5px}.mlab{display:flex;justify-content:space-between;font-size:12px;color:var(--tx2)}
+nav{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}nav button{border:0;background:none;color:var(--tx2);font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);color:#fff}nav button:hover:not([aria-selected=true]){background:var(--grid)}
+main{padding:20px 24px 40px;max-width:1280px;margin:0 auto}
+</style>
+<div id="upd" class="upd"></div>
+<header>
+ <div class="top">
+  <div><h1>BW Comunicación Interna · Tablero de horas</h1><div class="sub" id="sub"></div></div>
+  <label class="msel">Mes <select id="msel"></select></label>
+  <label class="msel fee"><input type="checkbox" id="fee" role="switch"><span class="sw"></span><span>Solo fee</span></label>
+  <div class="month"><div class="mlab"><b id="mtit"></b><span id="mpct"></span></div><div class="mbar"><i id="mfill"></i></div><div class="mlab"><span id="mfrom"></span><span id="mto"></span></div></div>
+ </div>
+ <nav id="tabs" role="tablist"></nav>
+</header>
+<main id="main"></main>
+<style>
+.grid{display:grid;gap:12px}.kpis{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}@media(max-width:1100px){.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .l{color:var(--tx2);font-size:12px;white-space:nowrap}.kpi .v{font-size:21px;font-weight:650;letter-spacing:-.02em;margin-top:2px}.kpi .n{font-size:11px;color:var(--tx2);margin-top:2px}
+h2{font-size:15px;margin:22px 0 8px;font-weight:650}h2 small{font-weight:400;color:var(--tx2);margin-left:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11.5px;color:var(--tx2);font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:right}th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:650;border-top:1px solid var(--line)}tbody tr:hover{background:color-mix(in srgb,var(--grid) 60%,transparent)}
+.wrap{overflow-x:auto}.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.na{background:var(--grid);color:var(--tx2)}
+.neg{color:var(--bad);font-weight:600}.pos{color:var(--ok)}.muted{color:var(--tx2)}
+.bars{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center}
+.bars .nm{font-weight:600}.bset{display:grid;gap:3px}.subrows{grid-column:1/-1;display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center;padding:8px 0 4px 14px;border-left:3px solid var(--c5);margin-left:4px}.subrows[hidden]{display:none}.tg{margin-top:4px;background:none;border:1px solid var(--bd,#c4c9d1);border-radius:999px;font-size:11px;padding:2px 9px;cursor:pointer;color:var(--tx2)}.tg i{font-style:normal}.brow{display:grid;grid-template-columns:78px 1fr 54px;gap:8px;align-items:center;font-size:11.5px;color:var(--tx2)}
+.btrack{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}.btrack i{display:block;height:100%;border-radius:0 4px 4px 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin:6px 0 10px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}select,input{font:inherit;background:var(--s1);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.alerts{display:grid;gap:6px}.alert{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;font-size:13px}
+.alert.bad{background:var(--badbg)}.alert.warn{background:var(--warnbg)}.alert.ok{background:var(--okbg)}
+button.lnk{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-align:left;font-weight:600}
+tr.det td{background:var(--bg);font-size:12.5px}.note{font-size:12px;color:var(--tx2);margin-top:12px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--s1);color:var(--tx);padding:0;width:min(520px,94vw);max-height:86vh}dialog::backdrop{background:rgba(0,0,0,.4)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--s1)}.dh b{font-size:15px}.dh button{border:0;background:none;color:var(--tx2);font-size:20px;cursor:pointer;line-height:1}.db{padding:4px 18px 14px;overflow:auto;max-height:70vh}
+.click{cursor:pointer}.click:hover,.click:focus-visible{border-color:var(--accent);outline:none}
+.rbar{display:flex;align-items:center;gap:14px}.rtrack{flex:1;height:14px;background:var(--grid);border-radius:7px;overflow:hidden}.rtrack i{display:block;height:100%;border-radius:7px}.rtrack i.ok{background:var(--ok)}.rtrack i.warn{background:var(--warn)}.rtrack i.bad{background:var(--bad)}.rpct{font-size:20px;min-width:56px;text-align:right}.rpct.ok{color:var(--ok)}.rpct.warn{color:var(--warn)}.rpct.bad{color:var(--bad)}
+.sticky{overflow:auto;max-height:calc(100vh - 230px);padding-top:0}.sticky>table>thead>tr>th{position:sticky;top:0;background:var(--s1);z-index:2;box-shadow:0 1px 0 var(--line)}
+.gl{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:10px 0 0;font-size:13px}.gl dt{font-weight:600}.gl dd{margin:0;color:var(--tx2)}@media(max-width:600px){.gl{grid-template-columns:1fr}.gl dd{margin-bottom:6px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+</style>
+<script>
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}),n1=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
+const H=v=>n1.format(v),M=v=>'$ '+nf.format(Math.round(v)),MM=v=>'$ '+n1.format(v/1e6)+' M',P=v=>nf.format(Math.round(v*100))+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D,AV,TAB='resumen';
+const ROLE_ABBR={'Diseño gráfico':'Diseño','Editor de video':'Video','Consultor de gestión':'Gestión','Consultor estratégico':'Estratégico','Consultor IT':'IT'};
+const TABS=[['resumen','Resumen'],['roles','Roles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes']];
+function workdays(y,m,hol){const out=[];const last=new Date(y,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(w>0&&w<6&&!hol.includes(iso))out.push(iso)}return out}
+function avance(){const [y,m]=D.mes.split('-').map(Number),days=workdays(y,m,D.feriados),t=new Date(),ti=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+ const cur=ti.startsWith(D.mes),done=cur?days.filter(d=>d<=ti).length:days.length;const hol=D.feriados.filter(f=>f.startsWith(D.mes)&&![0,6].includes(new Date(f+'T12:00:00').getDay()));return{total:days.length,done,pct:done/days.length,closed:!cur,first:days[0],last:days[days.length-1],hol}}
+function sem(p,ref){if(p==null||!isFinite(p))return{c:'na',t:'Sin dato',i:'–'};const d=(p-ref)*100,a=Math.abs(d);
+ if(a<=10)return{c:'ok',t:'En ritmo',i:'●'};if(a<=20)return{c:'warn',t:d>0?'Por encima':'Por debajo',i:'▲'};return{c:'bad',t:d>0?'Muy por encima':'Muy por debajo',i:'■'}}
+const pill=(p,ref)=>{const s=sem(p,ref);return `<span class="pill ${s.c}" title="${p==null?'':P(p)+' vs avance '+P(ref)}">${s.i} ${s.t}${p==null?'':' · '+P(p)}</span>`};
+const free=v=>`<span class="${v<-0.5?'neg':v>0.5?'pos':''}">${v>0?'+':''}${H(v)}</span>`;
+function model(){
+ const roles=D.roles.map(r=>({r,disp:0,fact:0,vend:0,plan:0,ejec:0,n:0}));const R=Object.fromEntries(roles.map(x=>[x.r,x]));
+ D.recursos.forEach(p=>{const x=R[p.rol];x.disp+=p.disp;x.fact+=p.fact;x.plan+=p.plan;x.ejec+=p.ejec;x.n++});
+ let ars=0;D.facturas.forEach(f=>{ars+=f.ars;for(const k in f.h)R[k].vend+=f.h[k]});
+ const T=roles.reduce((a,x)=>{for(const k of['disp','fact','vend','plan','ejec','n'])a[k]+=x[k];return a},{disp:0,fact:0,vend:0,plan:0,ejec:0,n:0});
+ return{roles,T,ars}}
+function init(){
+ AV=avance();const [y,m]=D.mes.split('-');
+ $('#sub').textContent=`${D.mesNombre} · ${AV.closed?'mes cerrado':'mes en curso'} · Tipo de cambio al ${D.tc.fecha.split('-').reverse().join('/')}: dólar blue $ ${nf.format(D.tc.blue)}${$('#fee').checked?' · Mostrando solo clientes fee':''}`;
+ $('#upd').textContent=ACT?'Última actualización de datos: '+ACT.split('-').reverse().join('/'):'';
+ $('#mtit').textContent=`Avance del mes · ${AV.total} días hábiles`;$('#mpct').textContent=`${AV.done} de ${AV.total} días · ${P(AV.pct)}`;
+ $('#mfill').style.width=AV.pct*100+'%';const fd=x=>x.split('-').reverse().slice(0,2).join('/');$('#mfrom').textContent=fd(AV.first);$('#mto').textContent=(AV.hol.length?'Sin sáb., dom. ni feriados/no laborables ('+AV.hol.map(fd).join(', ')+') · ':'Sin sábados ni domingos · ')+fd(AV.last);
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-k="${k}" aria-selected="${k===TAB}">${l}</button>`).join('');
+ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.k}};
+ route()}
+function route(){const h=location.hash.slice(1);TAB=TABS.some(t=>t[0]===h)?h:'resumen';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===TAB));$('#main').innerHTML=VIEWS[TAB]();if(AFTER[TAB])AFTER[TAB]()}
+window.addEventListener('hashchange',route);
+const kpi=(l,v,n,k)=>`<div class="card kpi${k?' click':''}"${k?` data-det="${k}" tabindex="0" role="button"`:''}><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`;
+let ACT='';const VIEWS={};const AFTER={};
+function detalle(k){
+ const row=(a,b,c,d,cls)=>`<tr class="${cls||''}"><td>${a}</td>${c!==undefined?`<td>${b}</td><td>${c}</td>`:`<td>${b}</td>`}${d!==undefined?`<td>${d}</td>`:''}</tr>`;
+ const sub=(a,b,c,d)=>row(`<span class="muted" style="padding-left:18px">${a}</span>`,`<span class="muted">${b}</span>`,c===undefined?undefined:`<span class="muted">${c}</span>`,d===undefined?undefined:`<span class="muted">${d}</span>`,'det');
+ let tit,head,body,tot,nota='';
+ const porRec=(f,lab,cmp,cmpTxt)=>{const L=[...D.recursos].sort((x,y)=>y[f]-x[f]||x.n.localeCompare(y.n));tit=`${lab} por recurso`;head=`<th>Recurso</th><th>${lab} (h)</th>`;
+  body=L.map(p=>{const over=cmp&&p[f]>p[cmp]+0.5;return row(`${esc(p.n)} <span class="muted">· ${ROLE_ABBR[p.rol]}</span>`,`<span class="${over?'neg':''}">${H(p[f])}</span>`)+(over?sub(`${cmpTxt}: ${H(p[cmp])} h`,`+${H(p[f]-p[cmp])}`):'')}).join('');
+  tot=row(`<b>Total (${L.length} recursos)</b>`,`<b>${H(L.reduce((a,p)=>a+p[f],0))}</b>`);
+  if(cmp)nota=`En rojo: ${lab.toLowerCase()} por encima de ${cmpTxt.toLowerCase()}.`;
+  if(f!=='disp'&&f!=='fact')nota+=` El detalle por cliente de cada recurso todavía no está disponible: hace falta el export de Odoo con las horas ${f==='plan'?'planificadas':'cargadas'} por proyecto.`};
+ if(k==='fcb'){porRec('fact','Horas facturables');nota='Horas facturables: las que cada recurso puede facturar en el mes. Las disponibles son el menor valor entre las facturables y las horas de trabajo.'}
+ else if(k==='disp')porRec('disp','Horas disponibles');
+ else if(k==='plan')porRec('plan','Horas planificadas','disp','Disponibles');
+ else if(k==='ejec')porRec('ejec','Horas ejecutadas','plan','Planificadas');
+ else{const C=byCliente().filter(c=>k==='fact'||hs(c.h)>0).sort((x,y)=>k==='fact'?y.ars-x.ars:hs(y.h)-hs(x.h));
+  const hoursRows=c=>D.roles.filter(r=>c.h[r]).map(r=>sub(r,H(c.h[r]))).join('');
+  if(k==='vend'){tit='Horas vendidas por cliente';head='<th>Cliente</th><th>Horas vendidas</th>';body=C.map(c=>row(`<b>${esc(c.cli)}</b>`,`<b>${H(hs(c.h))}</b>`)+hoursRows(c)).join('');tot=row(`<b>Total (${C.length} clientes)</b>`,`<b>${H(C.reduce((a,c)=>a+hs(c.h),0))}</b>`)}
+  else{tit='Facturación por cliente';head='<th>Cliente</th><th>Horas vendidas</th><th>Monto vendido</th><th>Valor hora</th>';const vh=(m,hh)=>hh>0?M(m/hh):'–';
+   body=C.map(c=>{const otros=c.ars-D.roles.reduce((a,r)=>a+(c.m[r]||0),0);const mh=D.roles.reduce((a,r)=>a+(c.m[r]||0),0);return row(`<b>${esc(c.cli)}</b>`,`<b>${hs(c.h)?H(hs(c.h)):'–'}</b>`,`<b>${M(c.ars)}</b>`,`<b>${vh(mh,hs(c.h))}</b>`)+D.roles.filter(r=>c.h[r]||c.m[r]).map(r=>sub(r,H(c.h[r]||0),M(c.m[r]||0),vh(c.m[r]||0,c.h[r]||0))).join('')+(Math.abs(otros)>1?sub('Otros (producción, licencias, descuentos)','–',M(otros),'–'):'')}).join('');
+   const TH=C.reduce((a,c)=>a+hs(c.h),0),TM=C.reduce((a,c)=>a+D.roles.reduce((s,r)=>s+(c.m[r]||0),0),0);
+   tot=row(`<b>Total (${C.length} clientes)</b>`,`<b>${H(TH)}</b>`,`<b>${M(C.reduce((a,c)=>a+c.ars,0))}</b>`,`<b>${vh(TM,TH)}</b>`);
+   nota='Valor hora = monto de las horas vendidas ÷ cantidad de horas (no incluye "Otros"). Montos en pesos argentinos. "Otros" incluye ventas que no son horas (producción, licencias, regalías) y los descuentos.'}}
+ let dlg=$('#dlg');if(!dlg){dlg=document.createElement('dialog');dlg.id='dlg';document.body.appendChild(dlg);dlg.onclick=e=>{if(e.target===dlg||e.target.closest('.x'))dlg.close()}}
+ dlg.style.width=k==='fact'?'min(820px,94vw)':'';
+ dlg.innerHTML=`<div class="dh"><b>${tit} · ${D.mesNombre}</b><button class="x" aria-label="Cerrar">×</button></div><div class="db"><table><thead><tr>${head}</tr></thead><tbody>${body}<tr class="tot">${tot.replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr></tbody></table>${nota?`<p class="note">${nota}</p>`:''}</div>`;dlg.showModal()}
+document.addEventListener('click',e=>{const tg=e.target.closest('[data-tg]');if(tg){const r=document.querySelector('[data-sub="'+tg.dataset.tg+'"]');r.hidden=!r.hidden;tg.setAttribute('aria-expanded',String(!r.hidden));tg.querySelector('i').textContent=r.hidden?'▸':'▾';return}const t=e.target.closest('[data-det]');if(t)detalle(t.dataset.det)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-det]')){e.preventDefault();detalle(e.target.dataset.det)}});
+</script>
+<script>
+VIEWS.resumen=()=>{const {roles,T,ars}=model();const lib=T.disp-T.vend;const mx=Math.max(...roles.flatMap(x=>[x.fact,x.disp,x.vend,x.plan,x.ejec]));
+ const al=[];roles.forEach(x=>{const s=sem(x.vend?x.ejec/x.vend:null,AV.pct);if(s.c==='bad')al.push(['bad',`<b>${x.r}</b>: ejecutó ${P(x.ejec/x.vend)} de lo vendido (${H(x.ejec)} de ${H(x.vend)} h), con el mes al ${P(AV.pct)}.`]);
+  if(x.disp-x.vend<-0.5)al.push(['warn',`<b>${x.r}</b>: sobreventa de ${H(x.vend-x.disp)} h sobre sus disponibles.`])});
+ const sob=D.recursos.filter(p=>p.plan>p.disp+0.5).sort((a,b)=>(b.plan-b.disp)-(a.plan-a.disp)).slice(0,5);
+ if(sob.length)al.push(['warn',`<b>Planificadas por encima de lo disponible</b>: ${sob.map(p=>`${esc(p.n)} (+${H(p.plan-p.disp)} h)`).join(', ')}.`]);
+ const cols={'Facturables':'var(--c5)','Disponibles':'var(--c1)','Vendidas':'var(--c2)','Planificadas':'var(--c3)','Ejecutadas':'var(--c4)'};
+ const g0=roles.find(r=>r.r==='Consultor de gestión'),e0=roles.find(r=>r.r==='Consultor estratégico');const sm=k=>g0[k]+e0[k];
+ const filas=[];roles.forEach(x=>{if(x===e0)return;if(x===g0&&e0){filas.push({r:'Consultores (gestión + estratégico)',n:sm('n'),fact:sm('fact'),disp:sm('disp'),vend:sm('vend'),plan:sm('plan'),ejec:sm('ejec'),kids:[g0,e0]})}else filas.push(x)});
+ const mx2=Math.max(mx,...filas.flatMap(x=>[x.fact,x.disp,x.vend,x.plan,x.ejec]));
+ const bset=x=>`<div class="bset">${[['Facturables',x.fact],['Disponibles',x.disp],['Vendidas',x.vend],['Planificadas',x.plan],['Ejecutadas',x.ejec]].map(([k,v])=>`<div class="brow"><span>${k}</span><div class="btrack"><i style="width:${v/mx2*100}%;background:${cols[k]}"></i></div><b style="color:var(--tx)">${H(v)}</b></div>`).join('')}</div>`;
+ return `<div class="grid kpis">${kpi('Horas facturables',H(T.fact),`${T.n} recursos · ver detalle`,'fcb')}${kpi('Horas disponibles',H(T.disp),`${T.n} recursos · ${P(T.fact?T.disp/T.fact:0)} de las facturables · ver detalle`,'disp')}${kpi('Horas vendidas',H(T.vend),`${P(T.vend/T.disp)} de lo disponible · ver detalle`,'vend')}${kpi('Horas planificadas',H(T.plan),`${P(T.plan/T.disp)} de lo disponible · ver detalle`,'plan')}${kpi('Horas ejecutadas',H(T.ejec),`${P(T.ejec/T.plan)} de lo planificado · ver detalle`,'ejec')}${kpi('Facturación',MM(ars),'en pesos argentinos · ver detalle','fact')}${kpi(lib<0?'Sobreventa':'Capacidad libre',H(Math.abs(lib))+' h',`disponibles − vendidas`)}</div>
+ <h2>Ritmo general <small>(horas ejecutadas sobre horas vendidas)</small></h2>${(()=>{const p=T.vend?T.ejec/T.vend:0,c=sem(p,AV.pct).c;return `<div class="card rbar"><div class="rtrack" role="progressbar" aria-valuenow="${Math.round(p*100)}" aria-valuemin="0" aria-valuemax="100"><i class="${c}" style="width:${Math.min(p,1)*100}%"></i></div><b class="rpct ${c}">${P(p)}</b></div>`})()}
+ <h2>Alertas</h2><div class="alerts">${al.map(([c,t])=>`<div class="alert ${c}">${c==='bad'?'■':'▲'}<span>${t}</span></div>`).join('')||'<div class="alert ok">● Sin alertas</div>'}</div>
+ <h2>Horas por rol</h2><div class="legend">${Object.entries(cols).map(([k,c])=>`<span style="--c:${c}">${k}</span>`).join('')}</div>
+ <div class="card bars">${filas.map(x=>`<div class="nm">${x.r}<div class="muted" style="font-weight:400;font-size:12px">${x.n} recursos</div>${x.kids?`<button class="tg" data-tg="cons" aria-expanded="false"><i>▸</i> Ver gestión y estratégico</button>`:''}</div>${bset(x)}${x.kids?`<div class="subrows" data-sub="cons" hidden>${x.kids.map(k=>`<div class="nm">${k.r}<div class="muted" style="font-weight:400;font-size:12px">${k.n} recursos</div></div>${bset(k)}`).join('')}</div>`:''}`).join('')}</div>
+ <p class="note">Horas disponibles = el menor valor entre las horas facturables y las horas de trabajo del mes. Solo recursos productivos (se excluye al personal Staff). Las ventas por producción (tercerización) y las licencias cuentan como facturación, no como horas.</p>`};
+VIEWS.roles=()=>{const {roles,T}=model();
+ const row=x=>`<tr><td><b>${x.r}</b><div class="muted" style="font-size:12px">${x.n||''} ${x.n?'recursos':''}</div></td><td>${H(x.fact)}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${H(x.plan)}</td><td>${H(x.ejec)}</td><td>${free(x.disp-x.vend)}</td><td>${free(x.vend-x.plan)}</td><td>${free(x.plan-x.ejec)}</td><td>${AV.pct?H(x.ejec/AV.pct):'–'}</td><td>${pill(x.vend?x.ejec/x.vend:null,AV.pct)}</td></tr>`;
+ return `<h2>Vendidas, planificadas y ejecutadas por rol <small>semáforo: ejecutadas sobre vendidas vs. avance del mes (${P(AV.pct)})</small></h2><div class="card wrap"><table><thead><tr><th>Rol</th><th>Facturables</th><th>Disponibles</th><th>Vendidas</th><th>Planificadas</th><th>Ejecutadas</th><th>Capacidad libre</th><th>Sin planificar</th><th>Por ejecutar</th><th>Proyección de cierre</th><th>Ritmo</th></tr></thead><tbody>${roles.map(row).join('')}<tr class="tot">${row({...T,r:'Total'}).slice(4)}</tbody></table></div>
+ <p class="note"><b>Capacidad libre</b> = disponibles − vendidas (negativo = sobreventa). <b>Sin planificar</b> = vendidas − planificadas. <b>Por ejecutar</b> = planificadas − ejecutadas. <b>Proyección</b> = ejecutadas ÷ avance del mes.</p>`};
+VIEWS.personas=()=>`<div class="tools"><select id="fr"><option value="">Todos los roles</option>${D.roles.map(r=>`<option>${r}</option>`).join('')}</select><select id="fg"><option value="">Todas las gerencias</option>${[...new Set(D.recursos.map(p=>p.ger))].sort().map(g=>`<option>${g}</option>`).join('')}</select><input id="fq" placeholder="Buscar recurso…"></div><div class="card wrap sticky" id="ptab"></div><div class="card" style="margin-top:12px"><b>Qué significa cada columna</b><dl class="gl"><dt>Facturables</dt><dd>Horas que el recurso tiene para facturar por definición en el sistema.</dd><dt>Disponibles</dt><dd>Horas que realmente puede vender ese mes: el menor valor entre sus facturables y sus horas de trabajo del mes (descuenta vacaciones, licencias, etc.).</dd><dt>Planificadas</dt><dd>Horas que los gerentes le planificaron en Odoo.</dd><dt>Ejecutadas</dt><dd>Horas que el recurso cargó como trabajadas.</dd><dt>Por ejecutar</dt><dd>Planificadas − ejecutadas: lo que le falta cargar de lo planificado. Si es negativo, ejecutó más de lo planificado.</dd><dt>Plan − disp.</dt><dd>Planificadas − disponibles. En rojo con ▲ cuando le planificaron más horas de las que tiene disponibles (sobreplanificado).</dd><dt>Ritmo</dt><dd>Ejecutadas sobre planificadas, comparado con el avance del mes: verde hasta 10 puntos de diferencia, amarillo hasta 20, rojo más de 20.</dd></dl></div>`;
+AFTER.personas=()=>{const f=()=>{const r=$('#fr').value,g=$('#fg').value,q=$('#fq').value.toLowerCase();
+ const L=D.recursos.filter(p=>(!r||p.rol===r)&&(!g||p.ger===g)&&p.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+ const T=L.reduce((a,p)=>{for(const k of['fact','disp','plan','ejec'])a[k]+=p[k];return a},{fact:0,disp:0,plan:0,ejec:0});
+ $('#ptab').innerHTML=`<table><thead><tr><th>Recurso</th><th>Rol</th><th>Gerencia</th><th>Facturables</th><th>Disponibles</th><th>Planificadas</th><th>Ejecutadas</th><th>Por ejecutar</th><th>Plan − disp.</th><th>Ritmo</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.n)}</td><td>${ROLE_ABBR[p.rol]}</td><td>${esc(D.gn[p.ger]||p.ger)}</td><td>${H(p.fact)}</td><td>${H(p.disp)}</td><td>${H(p.plan)}</td><td class="${p.ejec<0?'neg':''}">${H(p.ejec)}</td><td>${H(p.plan-p.ejec)}</td><td>${p.plan>p.disp+.5?`<span class="neg">▲ +${H(p.plan-p.disp)}</span>`:'<span class="muted">'+H(p.plan-p.disp)+'</span>'}</td><td>${p.plan?pill(p.ejec/p.plan,AV.pct):'<span class="pill na">Sin planificar</span>'}</td></tr>`).join('')}<tr class="tot"><td>Total (${L.length})</td><td></td><td></td><td>${H(T.fact)}</td><td>${H(T.disp)}</td><td>${H(T.plan)}</td><td>${H(T.ejec)}</td><td>${H(T.plan-T.ejec)}</td><td></td><td></td></tr></tbody></table>`};
+ ['fr','fg','fq'].forEach(i=>$('#'+i).oninput=f);f()};
+</script>
+<script>
+function byCliente(){const C={};D.facturas.forEach(f=>{const nt=f.ars/(1+(f.iva||0));const c=C[f.cli]??={cli:f.cli,ars:0,neto:0,h:{},m:{},p:{}};c.ars+=f.ars;c.neto+=nt;for(const k in f.m)c.m[k]=(c.m[k]||0)+f.m[k];const p=c.p[f.proy]??={proy:f.proy,ars:0,neto:0,h:{},n:0};p.ars+=f.ars;p.neto+=nt;p.n++;for(const k in f.h){c.h[k]=(c.h[k]||0)+f.h[k];p.h[k]=(p.h[k]||0)+f.h[k]}});return Object.values(C)}
+const hs=h=>Object.values(h).reduce((a,b)=>a+b,0);
+VIEWS.clientes=()=>`<div class="tools"><input id="cq" placeholder="Buscar cliente o proyecto…"><span class="muted" style="align-self:center">Toque un cliente para ver sus proyectos</span></div><div class="card wrap sticky" id="ctab"></div><p class="note">Por ahora solo ventas y horas vendidas: las horas planificadas y ejecutadas por proyecto todavía no están en los archivos. Importes en pesos argentinos. <b>Rentabilidad</b> = ventas netas de IVA − (horas vendidas × costo de la hora). El costo de la hora es el sueldo dividido por las horas facturables; como las horas vendidas están por perfil y no por persona, se usa el promedio de cada perfil (suma de sueldos ÷ suma de horas facturables del perfil) y se multiplica por las horas de cada cliente. Todas las facturas cuentan con un descuento del IVA correspondiente a cada país (Argentina 21%, México 16%, Chile 19%); las ventas sin horas, como producción o licencias, no tienen costo asociado.</p>`;
+AFTER.clientes=()=>{const all=byCliente();const CH={};D.roles.forEach(r=>{const rs=D.recursos.filter(x=>x.rol===r);const f=rs.reduce((a,x)=>a+x.fact,0);CH[r]=f?rs.reduce((a,x)=>a+x.sal,0)/f:0});const rent=(x,c)=>x.neto-D.roles.reduce((a,r)=>a+(x.h[r]||0)*CH[r],0);const rc=v=>`<td class="${v<0?'neg':''}">${M(v)}</td>`;const open=new Set();const f=()=>{const q=$('#cq').value.toLowerCase();
+ const L=all.filter(c=>!q||c.cli.toLowerCase().includes(q)||Object.keys(c.p).some(p=>p.toLowerCase().includes(q))).sort((a,b)=>b.ars-a.ars);const tot=L.reduce((a,c)=>a+c.ars,0);
+ const cells=(h)=>D.roles.map(r=>`<td>${h[r]?H(h[r]):'<span class="muted">–</span>'}</td>`).join('');
+ $('#ctab').innerHTML=`<table><thead><tr><th>Cliente</th><th>Ventas</th><th>% del total</th>${D.roles.map(r=>`<th>${ROLE_ABBR[r]} (h)</th>`).join('')}<th>Horas</th><th>Rentabilidad</th></tr></thead><tbody>${L.map((c,i)=>`<tr><td><button class="lnk" data-i="${esc(c.cli)}">${open.has(c.cli)?'▾':'▸'} ${esc(c.cli)}</button></td><td>${M(c.ars)}</td><td>${P(c.ars/D.totals.ars)}</td>${cells(c.h)}<td><b>${H(hs(c.h))}</b></td>${rc(rent(c,c))}</tr>${open.has(c.cli)?Object.values(c.p).sort((a,b)=>b.ars-a.ars).map(p=>`<tr class="det"><td style="padding-left:30px">${esc(p.proy)}</td><td>${M(p.ars)}</td><td></td>${cells(p.h)}<td>${H(hs(p.h))}</td>${rc(rent(p,c))}</tr>`).join(''):''}`).join('')}<tr class="tot"><td>Total (${L.length} clientes)</td><td>${M(tot)}</td><td></td>${D.roles.map(r=>`<td>${H(L.reduce((a,c)=>a+(c.h[r]||0),0))}</td>`).join('')}<td>${H(L.reduce((a,c)=>a+hs(c.h),0))}</td>${rc(L.reduce((a,c)=>a+rent(c,c),0))}</tr></tbody></table>`;
+ $('#ctab').onclick=e=>{const b=e.target.closest('.lnk');if(b){const k=b.dataset.i;open.has(k)?open.delete(k):open.add(k);f()}}};$('#cq').oninput=f;f()};
+const COLS={'Facturables':'var(--c5)','Disponibles':'var(--c1)','Vendidas':'var(--c2)','Planificadas':'var(--c3)','Ejecutadas':'var(--c4)'};
+function horasGer(L){const Z=()=>({n:0,fact:0,disp:0,vend:0,plan:0,ejec:0});const G={};
+ D.recursos.forEach(p=>{const g=G[p.ger]??={...Z(),roles:{}};const r=g.roles[p.rol]??=Z();for(const x of[g,r]){x.n++;x.fact+=p.fact;x.disp+=p.disp;x.plan+=p.plan;x.ejec+=p.ejec}});
+ D.facturas.forEach(f=>{const g=G[f.ger];if(!g)return;for(const k in f.h){g.vend+=f.h[k];(g.roles[k]??=Z()).vend+=f.h[k]}});
+ const gs=L.map(x=>({k:x.g,...G[x.g]})).filter(x=>x.n!==undefined);
+ const mx=Math.max(1,...gs.flatMap(x=>[x.fact,x.disp,x.vend,x.plan,x.ejec]));
+ const bset=x=>`<div class="bset">${Object.keys(COLS).map(k=>{const v=x[{Facturables:'fact',Disponibles:'disp',Vendidas:'vend',Planificadas:'plan',Ejecutadas:'ejec'}[k]];return `<div class="brow"><span>${k}</span><div class="btrack"><i style="width:${v/mx*100}%;background:${COLS[k]}"></i></div><b style="color:var(--tx)">${H(v)}</b></div>`}).join('')}</div>`;
+ return `<h2>Horas por gerencia</h2><div class="legend">${Object.entries(COLS).map(([k,c])=>`<span style="--c:${c}">${k}</span>`).join('')}</div><div class="card bars">${gs.map(g=>{const id='g-'+g.k;return `<div class="nm">${esc(g.k)}<div class="muted" style="font-weight:400;font-size:12px">${g.n} recursos</div><button class="tg" data-tg="${esc(id)}" aria-expanded="false"><i>▸</i> Ver por rol</button></div>${bset(g)}<div class="subrows" data-sub="${esc(id)}" hidden>${D.roles.filter(r=>g.roles[r]).map(r=>`<div class="nm">${r}<div class="muted" style="font-weight:400;font-size:12px">${g.roles[r].n} recursos</div></div>${bset(g.roles[r])}`).join('')}</div>`}).join('')}</div>`}
+VIEWS.gerentes=()=>{const G={};D.recursos.forEach(p=>{const g=G[p.ger]??={g:p.ger,costo:0,m:[],ars:0,h:0};g.costo+=p.sal;g.m.push(p)});
+ let sinG=0;const sinL=[];D.facturas.forEach(f=>{if(G[f.ger]){G[f.ger].ars+=f.ars;G[f.ger].h+=hs(f.h)}else{sinG+=f.ars;sinL.push(f)}});
+ const L=Object.values(G).sort((a,b)=>b.ars-a.ars);const T=L.reduce((a,g)=>{a.ars+=g.ars;a.costo+=g.costo;return a},{ars:0,costo:0});
+ return `<h2>Resultado por gerencia <small>ventas de sus clientes − sueldos de su equipo, incluido el del director</small></h2><div class="card wrap sticky"><table><thead><tr><th>Gerencia</th><th>Equipo</th><th>Ventas</th><th>Costo (sueldos)</th><th>Resultado</th><th>Margen</th><th>Horas vendidas</th></tr></thead><tbody>${L.map(g=>`<tr><td><button class="lnk" data-g="${esc(g.g)}">▸ ${esc(D.gn[g.g]||g.g)}</button></td><td>${g.m.length}</td><td>${M(g.ars)}</td><td>${M(g.costo)}</td><td class="${g.ars-g.costo<0?'neg':''}"><b>${M(g.ars-g.costo)}</b></td><td>${g.ars?P((g.ars-g.costo)/g.ars):'–'}</td><td>${H(g.h)}</td></tr><tr class="det" data-d="${esc(g.g)}" hidden><td colspan="7"><table><thead><tr><th>Integrante</th><th>Puesto</th><th>Rol</th><th>Sueldo</th></tr></thead><tbody>${g.m.sort((a,b)=>b.sal-a.sal).map(p=>`<tr><td>${esc(p.n)}</td><td>${esc(p.puesto)}</td><td>${ROLE_ABBR[p.rol]}</td><td>${p.sal?M(p.sal):'<span class="muted">sin dato</span>'}</td></tr>`).join('')}</tbody></table></td></tr>`).join('')}<tr><td><button class="lnk" data-g="Dirección">▸ Alberto Uhart (Dirección)</button></td><td>–</td><td>${M(sinG)}</td><td>–</td><td></td><td></td><td></td></tr><tr class="det" data-d="Dirección" hidden><td colspan="7"><table><thead><tr><th>Fecha</th><th>Factura</th><th>Cliente</th><th>Responsable</th><th>Monto</th></tr></thead><tbody>${sinL.sort((x,y)=>y.ars-x.ars).map(f=>`<tr><td>${f.fecha.split('-').reverse().join('/')}</td><td>${esc(f.num)}</td><td>${esc(f.cli)}</td><td>${esc(f.resp)}</td><td>${M(f.ars)}</td></tr>`).join('')}</tbody></table></td></tr><tr class="tot"><td>Total</td><td>${D.recursos.length}</td><td>${M(T.ars+sinG)}</td><td>${M(T.costo)}</td><td>${M(T.ars-T.costo)}</td><td></td><td></td></tr></tbody></table></div>
+ <p class="note">Todo lo que no está asociado a un gerente se asigna a la dirección de Alberto Uhart. El costo incluye solo sueldos del personal productivo; no se reparten sueldos de Staff ni gastos generales. Las ventas se asignan por el responsable de cada factura (Anabella Parodi → Mariana Presta; Julián Iturrería, Fernando Rial y Tobias Ini → Digital; Emova → Martín Di Paolo; Alberto Uhart → Dirección). El resultado de Digital incluye licencias facturadas en dólares, que no son horas de servicio.</p>${horasGer(L)}`};
+AFTER.gerentes=()=>{$('#main').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const r=document.querySelector(`[data-d="${CSS.escape(b.dataset.g)}"]`);r.hidden=!r.hidden;b.textContent=(r.hidden?'▸ ':'▾ ')+b.textContent.slice(2)}};
+const GN={'Digital':'Digital (Julián Iturrería, Alejandra Sotelo, Fernando Rial, Tobias Ini)'};
+function aplicaFee(){D.facturas=$('#fee').checked?D.todas.filter(f=>f.fee):D.todas;D.totals={ars:D.facturas.reduce((a,f)=>a+f.ars,0)}}
+async function loadMonth(id){try{const d=await (await fetch(`datos/${id}.json`)).json();d.gn=GN;d.todas=d.facturas;D=d;aplicaFee();init()}catch(e){$('#main').innerHTML='<div class="alert bad">No se pudieron cargar los datos de '+id+'.</div>'}}
+(async()=>{try{const IX=await (await fetch('datos/indice.json')).json();ACT=IX.actualizado;const ix=IX.meses.sort((a,b)=>b.id.localeCompare(a.id));
+ const t=new Date(),cur=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;const def=ix.find(m=>m.id===cur)||ix[0];
+ const s=$('#msel');s.innerHTML=ix.map(m=>`<option value="${m.id}">${m.nombre}</option>`).join('');s.value=def.id;s.onchange=()=>loadMonth(s.value);$('#fee').onchange=()=>{aplicaFee();init()};loadMonth(def.id)}
+ catch(e){$('#main').innerHTML='<div class="alert bad">No se pudo cargar la lista de meses.</div>'}})();
+</script>
+</body>
+</html>
