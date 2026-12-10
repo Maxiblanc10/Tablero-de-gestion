@@ -75,7 +75,7 @@ const H=v=>n1.format(v),M=v=>'$ '+nf.format(Math.round(v)),MM=v=>'$ '+n1.format(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D,AV,TAB='resumen';
 const ROLE_ABBR={'Diseño gráfico':'Diseño','Editor de video':'Video','Consultor de gestión':'Gestión','Consultor estratégico':'Estratégico','Consultor IT':'IT'};
-const TABS=[['resumen','Resumen'],['roles','Roles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes'],['proyeccion','Proyección de Fee']];
+const TABS=[['resumen','Resumen'],['roles','Roles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes'],['proyeccion','Proyección']];
 function workdays(y,m,hol){const out=[];const last=new Date(y,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(w>0&&w<6&&!hol.includes(iso))out.push(iso)}return out}
 function avance(){const [y,m]=D.mes.split('-').map(Number),days=workdays(y,m,D.feriados),t=new Date(),ti=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
  const cur=ti.startsWith(D.mes),done=cur?days.filter(d=>d<=ti).length:days.length;const hol=D.feriados.filter(f=>f.startsWith(D.mes)&&![0,6].includes(new Date(f+'T12:00:00').getDay()));return{total:days.length,done,pct:done/days.length,closed:!cur,first:days[0],last:days[days.length-1],hol}}
@@ -185,6 +185,7 @@ const GRPS=['Consultoría','Diseño gráfico','Editor de video','Consultor IT'];
 const GRP=r=>r==='Diseño gráfico'||r==='Editor de video'||r==='Consultor IT'?r:'Consultoría';
 const GLAB={'Consultoría':'CONSULTORÍA','Diseño gráfico':'DISEÑO GRÁFICO','Editor de video':'EDICIÓN','Consultor IT':'IT'};
 const GNOM={'Consultoría':'Consultoría (gestión + estratégico)','Diseño gráfico':'Diseño gráfico','Editor de video':'Editor de video','Consultor IT':'Consultor IT'};
+const FQ=()=>$('#fee').checked;
 const r2=v=>Math.round(v*100)/100;
 function shortCli(s){s=s.replace(/^S\.A\.\s+/i,'');for(let i=0;i<2;i++)s=s.replace(/,?\s*(S\.A\.S\.?|S\.A\.P\.I\.?\s*de C\.V\.?|S\.A\.\s*de C\.V\.?|S\.\s*de R\.L\.\s*de C\.V\.?|SOCIEDAD ANONIMA|SOCIEDAD LIMITADA|S\.A\.|SA|INC)\s*$/i,'');return s.trim()}
 // Equipo Digital: bots → Fernando Rial, clientes de Humand → Tobías Ini, el resto (Workvivo/CSM) → Julián Iturrería
@@ -194,7 +195,7 @@ function proyeccion(){
  const eps=.01,teams={};const mk=g=>teams[g]??={g,people:[],dem:{},falt:{},cli:{}};
  D.recursos.forEach(p=>mk(p.ger).people.push({n:p.n,rol:p.rol,grp:GRP(p.rol),cap:p.disp,rem:p.disp,as:{}}));
  const owner={};D.todas.forEach(f=>{if(f.ger!=='Dirección'&&!owner[f.cli])owner[f.cli]=f.ger});
- D.todas.filter(f=>f.fee).forEach(f=>{let g=f.ger;if(g==='Dirección'&&owner[f.cli]&&teams[owner[f.cli]])g=owner[f.cli];const t=mk(g);
+ D.facturas.forEach(f=>{let g=f.ger;if(g==='Dirección'&&owner[f.cli]&&teams[owner[f.cli]])g=owner[f.cli];const t=mk(g);
   for(const k in f.h){const v=f.h[k];if(!v)continue;let grp=GRP(k),sub=k;
    if(k==='Consultor IT'&&!t.people.some(p=>p.grp==='Consultor IT')){grp='Consultoría';sub='Consultor de gestión'}
    const pf=t.g==='Digital'?digOwner(f):'',kk=sub+'§'+pf,d=(t.dem[grp]??={})[f.cli]??={};d[kk]=(d[kk]||0)+v;t.cli[f.cli]=(t.cli[f.cli]||0)+v}});
@@ -236,10 +237,10 @@ function teamCard(t,i){const nc=t.clients.length;const hd=t.clients.map(c=>`<th 
  const trow=`<tr class="tot"><td>Total equipo</td><td></td><td>${H(capT)}</td>${cT.map(v=>`<td>${cell(v)}</td>`).join('')}<td>${H(usT)}</td><td>${H(dpT)}</td></tr>`;
  return `<h2>Equipo ${esc(D.gn[t.g]?t.g:t.g)} <small>${t.people.length} personas · ${nc} clientes${nf2?' · hay horas sin cubrir':''}</small></h2><div class="card"><div class="wrap"><table class="ptbl"><thead><tr><th>Recurso</th><th>Rol</th><th>Horas productivas</th>${hd}<th>Consumidas</th><th>Disponibles</th></tr></thead><tbody>${prow}${frow}${trow}</tbody></table></div><div style="margin-top:14px;max-width:640px">${sumTable(GRPS.filter(g=>t.sum[g]).map(g=>t.sum[g]),'pt'+i)}</div></div>`}
 VIEWS.proyeccion=()=>{const TM=proyeccion(),tot=proyTotales(TM);
- return `<div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Proyección de Fee <small>${esc(D.mesNombre)}</small></h2><button id="xl" class="btn">⬇ Exportar a Excel</button></div>
- <div class="alert warn" style="margin:10px 0"><span>▲</span><span><b>Es una estimación y es solo de fee.</b> Reparto las horas vendidas de clientes fee (no incluye otros trabajos) entre las personas del equipo según su rol y sus horas disponibles, concentrando cada cliente en pocas personas. No son horas cargadas en Odoo. En rojo, las horas que el equipo vendió y no alcanza a cubrir.</span></div>
+ return `<div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Proyección <small>${esc(D.mesNombre)} · ${FQ()?'solo fee':'todos los trabajos'}</small></h2><button id="xl" class="btn">⬇ Exportar a Excel</button></div>
+ <div class="alert warn" style="margin:10px 0"><span>▲</span><span><b>Es una estimación.</b> ${FQ()?'Solo fee: reparto las horas vendidas de clientes fee (no incluye otros trabajos).':'Todos los trabajos: reparto las horas vendidas de clientes fee y no fee.'} Reparto entre las personas del equipo según su rol y sus horas disponibles, concentrando cada cliente en pocas personas. No son horas cargadas en Odoo. En rojo, las horas que el equipo vendió y no alcanza a cubrir.</span></div>
  ${TM.map(teamCard).join('')}<h2>Totales <small>todos los equipos</small></h2><div class="card" style="max-width:700px">${sumTable(tot,'ptt')}</div>`};
-AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_Fee_BW_${D.mes}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
+AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_BW_${D.mes}${FQ()?'_Fee':''}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
 // ---- Excel (sin librerías): hoja con el formato del Tablero de equipos, con los colores de BW ----
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const FN={reg:{sz:10,c:'FF00066C'},b:{sz:10,b:1,c:'FF00066C'},title:{sz:20,b:1,c:'FF00066C',n:'Arial Rounded MT Bold'},band:{sz:12,b:1,c:'FFFFFFFF'},hw:{sz:10,b:1,c:'FFFFFFFF'},note:{sz:9,i:1,c:'FF5C6290'},hd:{sz:9,b:1,c:'FF00066C'}};
@@ -251,9 +252,9 @@ const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},G={l:'thing',r:'thing'
 const wl=(s,lim=13)=>{let n=1,cur=0;for(const w of s.split(/\s+/)){const L=w.length;if(cur&&cur+1+L>lim){n++;cur=L}else cur=cur?cur+1+L:L;while(cur>lim){n++;cur-=lim}}return n};
 function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=ht;rows.push(a)};const C=(v,s='def',o)=>({v,s,o}),F=(f,v,s='def',o)=>({f,v:r2(v),s,o});
  const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<4;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===3?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:'gris'}:{})}}}};
- RP([C('PROYECCIÓN DE FEE','title')],34);
- RP([C(`${D.mesNombre} · horas por equipo, persona y cliente`,'b')]);
- RP([C('ESTIMACIÓN: reparto sugerido de las horas vendidas de clientes fee (facturas del mes) entre las personas de cada equipo, según rol y disponibilidad. No incluye otros trabajos y no son horas cargadas en Odoo.','note')]);RP([]);
+ RP([C('PROYECCIÓN','title')],34);
+ RP([C(`${D.mesNombre} · ${FQ()?'solo clientes fee':'todos los trabajos (fee y no fee)'} · horas por equipo, persona y cliente`,'b')]);
+ RP([C(`ESTIMACIÓN: reparto sugerido de las horas vendidas (facturas del mes${FQ()?', solo clientes fee':', fee y no fee'}) entre las personas de cada equipo, según rol y disponibilidad. No son horas cargadas en Odoo.`,'note')]);RP([]);
  const A={disp:{},vend:{},sd:{},sv:{}},push=(o,k,v)=>(o[k]??=[]).push(v);
  for(const t of TM){const nc=t.clients.length,last=colL(2+nc),cons=colL(3+nc),dsc=colL(4+nc);
   const tA=rows.length;
@@ -312,7 +313,7 @@ function proyXlsx(TM){const rows=proyRows(TM);
  const styles=H0+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="#,##0.0;[Red]-#,##0.0"/></numFmts><fonts count="${fnt.length}">${fnt.join('')}</fonts><fills count="${fls.length}">${fls.join('')}</fills><borders count="${bds.length}">${bds.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
  const files=[['[Content_Types].xml',H0+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
   ['_rels/.rels',H0+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-  ['xl/workbook.xml',H0+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Proyección de Fee" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>'],
+  ['xl/workbook.xml',H0+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Proyección" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>'],
   ['xl/_rels/workbook.xml.rels',H0+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
   ['xl/styles.xml',styles],
   ['xl/worksheets/sheet1.xml',H0+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF00066C"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="60" width="15" customWidth="1"/></cols><sheetData>${sheet}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]];
