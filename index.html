@@ -224,6 +224,8 @@ function proyeccion(){
  const ORD=['Bárbara Barreiro','Martín Di Paolo','Laura Gelfi','Mariana Presta','Guadalupe Diaz','Emanuel Baratucci','Digital'],oi=g=>{const i=ORD.indexOf(g);return i<0?99:i};
  out.sort((a,b)=>oi(a.g)-oi(b.g)||a.g.localeCompare(b.g));
  return out}
+function sinPersona(){const feeCli=new Set(D.todas.filter(f=>f.fee).map(f=>f.cli));
+ return (D.plan_sin||[]).filter(x=>!FQ()||!x.cli||feeCli.has(x.cli)).map(x=>({...x,txt:x.tipo==='turno'?'Asignar una persona en Planeación, o borrar el turno/proyecto':'Asignar el proyecto en Planeación'})).sort((a,b)=>(a.tipo>b.tipo?-1:a.tipo<b.tipo?1:0)||b.h-a.h)}
 function proyTotales(TM){const T={};for(const t of TM)for(const grp in t.sum){const s=t.sum[grp],e=T[grp]??={grp,disp:0,vend:0,subs:{}};e.disp+=s.disp;e.vend+=s.vend;for(const x of s.subs){const y=e.subs[x.rol]??={rol:x.rol,disp:0,vend:0};y.disp+=x.disp;y.vend+=x.vend}}
  return GRPS.filter(g=>T[g]).map(g=>{const e=T[g];e.dif=e.disp-e.vend;e.pers=e.dif/130;e.subs=Object.values(e.subs).map(x=>({...x,dif:x.disp-x.vend,pers:(x.disp-x.vend)/130}));return e})}
 const dif=(v,pers)=>`<span class="${v<-0.5?'neg':v>0.5?'pos':''}">${v>0?'+':''}${H(v)}</span>`;
@@ -238,10 +240,12 @@ function teamCard(t,i){const nc=t.clients.length;const X=c=>t.ext[c]&&!t.cli[c]?
  const cT=t.clients.map(c=>t.people.reduce((a,p)=>a+(p.as[c]||0),0)+GRPS.reduce((a,g)=>a+((t.falt[g]||{})[c]||0),0));const capT=t.people.reduce((a,p)=>a+p.cap,0),usT=t.people.reduce((a,p)=>a+Object.values(p.as).reduce((x,y)=>x+y,0),0)+GRPS.reduce((a,g)=>a+Object.values(t.falt[g]||{}).reduce((x,y)=>x+y,0),0),dpT=t.people.reduce((a,p)=>a+p.cap-Object.values(p.as).reduce((x,y)=>x+y,0),0);
  const trow=`<tr class="tot"><td>Total equipo</td><td></td><td>${H(capT)}</td>${cT.map(v=>`<td>${cell(v)}</td>`).join('')}<td>${H(usT)}</td><td>${H(dpT)}</td></tr>`;
  return `<h2>Equipo ${esc(D.gn[t.g]?t.g:t.g)} <small>${t.people.length} personas · ${nc} clientes${nf2?' · hay horas sin cubrir':''}</small></h2><div class="card"><div class="wrap"><table class="ptbl"><thead><tr><th>Recurso</th><th>Rol</th><th>Horas productivas</th>${hd}<th>Consumidas</th><th>Disponibles</th></tr></thead><tbody>${prow}${frow}${trow}</tbody></table></div><div style="margin-top:14px;max-width:640px">${sumTable(GRPS.filter(g=>t.sum[g]).map(g=>t.sum[g]),'pt'+i)}</div></div>`}
+function sinPersonaHtml(){const L=sinPersona();if(!L.length)return '';const T=L.reduce((a,x)=>a+x.h,0);
+ return `<h2>Para corregir en Odoo <small>${L.length} líneas · ${H(T)} h sin persona o sin proyecto (no entran en la proyección)</small></h2><div class="card"><div class="wrap"><table><thead><tr><th>Proyecto</th><th>Cliente</th><th>Persona</th><th>Horas</th><th>Qué hacer</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.p)}</td><td>${esc(x.cli?shortCli(x.cli):'')}</td><td>${esc(x.tipo==='turno'?'— sin persona —':x.n)}</td><td>${H(x.h)}</td><td>${esc(x.txt)}</td></tr>`).join('')}<tr class="tot"><td><b>Total</b></td><td></td><td></td><td><b>${H(T)}</b></td><td></td></tr></tbody></table></div></div>`}
 VIEWS.proyeccion=()=>{const TM=proyeccion(),tot=proyTotales(TM);
  return `<div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Proyección <small>${esc(D.mesNombre)} · ${FQ()?'solo fee':'todos los trabajos'}</small></h2><button id="xl" class="btn">⬇ Exportar a Excel</button></div>
  <div class="alert warn" style="margin:10px 0"><span>▲</span><span>${FQ()?'Solo fee.':'Todos los trabajos.'} Cada persona figura con las horas que tiene <b>planificadas en Odoo</b> en cada cliente. Lo vendido y sin planificar queda en <b>Sin cubrir</b> (en rojo), por rol. En <span class="ext" style="padding:0 6px">amarillo</span>: el cliente (de otro equipo o sin venta este mes), las horas y la persona del equipo que está planificada ahí; esas horas cuentan en su total.</span></div>
- ${TM.map(teamCard).join('')}<h2>Totales <small>todos los equipos</small></h2><div class="card" style="max-width:700px">${sumTable(tot,'ptt')}</div>`};
+ ${TM.map(teamCard).join('')}<h2>Totales <small>todos los equipos</small></h2><div class="card" style="max-width:700px">${sumTable(tot,'ptt')}</div>${sinPersonaHtml()}`};
 AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_BW_${D.mes}${FQ()?'_Fee':''}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
 // ---- Excel (sin librerías): hoja con el formato del Tablero de equipos, con los colores de BW ----
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
@@ -289,6 +293,11 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
  for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb')]);
   if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg')])}}
  box(b0,rows.length-1,gray);
+ const SP=sinPersona();
+ if(SP.length){RP([]);RP([]);RP([C('PARA CORREGIR EN ODOO · turnos sin persona y personas sin proyecto (no entran en la proyección)','bandr'),...Array.from({length:5},()=>C('','bandr'))],24);
+  RP([C('Proyecto','hdr',{bd:THICK}),C('','hdr',{bd:THICK}),C('Horas','hdr',{bd:THICK}),C('Persona','hdr',{bd:THICK}),C('Cliente','hdr',{bd:THICK}),C('Qué hacer','hdr',{bd:THICK})],24);
+  const f0=R(),TB2={bd:{t:'medium',b:'medium'}};for(const x of SP)RP([C(x.p,'def',{bd:G}),C('','def',{bd:G}),C(r2(x.h),'n',{bd:G}),C(x.tipo==='turno'?'(sin persona)':x.n,'def',{bd:G}),C(x.cli?shortCli(x.cli):'','def',{bd:G}),C(x.txt,'def',{bd:G})]);
+  RP([C('TOTAL','tot',TB2),C('','tot',TB2),F(`SUM(C${f0}:C${R()-1})`,SP.reduce((a,x)=>a+x.h,0),'totn',TB2),C('','tot',TB2),C('','tot',TB2),C('','tot',TB2)],20)}
  return rows}
 function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function zipStore(files){const enc=new TextEncoder(),T=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
