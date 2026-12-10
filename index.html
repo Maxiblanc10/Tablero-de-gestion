@@ -269,7 +269,7 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
    RP([C('SIN CUBRIR','b',o),C(GNOM[g].split(' (')[0],'b',o),C('','def',o),...t.clients.map(c=>t.falt[g][c]>.005?C(r2(t.falt[g][c]),'nb',o):C('','def',o)),F(`SUM(D${r}:${last}${r})`,used,'nb',o),C('','def',o)])}
   const lr=R()-1,TB={bd:{t:'medium',b:'medium'}};
   RP([C('TOTAL EQUIPO','tot',TB),C('','tot',TB),F(`SUM(C${first}:C${lr})`,capT,'totn',TB),...t.clients.map((c,i)=>F(`SUM(${colL(3+i)}${first}:${colL(3+i)}${lr})`,colTot[i],'totn',TB)),F(`SUM(${cons}${first}:${cons}${lr})`,usedT,'totn',TB),F(`SUM(${dsc}${first}:${dsc}${lr})`,dispT,'totn',TB)],20);
-  for(let i=tA;i<rows.length;i++){const r=rows[i];for(let j=0;j<nc+5;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{...(c.o&&c.o.bd),...(j===0?{l:'medium'}:{}),...(j===nc+4?{r:'medium'}:{}),...(i===tA?{t:'medium'}:{}),...(i===rows.length-1?{b:'medium'}:{})}}}}
+  for(let i=tA;i<rows.length;i++){const r=rows[i];for(let j=0;j<nc+5;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{...(c.o&&c.o.bd),...(j===0?{l:'medium'}:{}),...(j===nc+4?{r:'medium'}:{}),...(nc&&j>=3&&j<3+nc?{...(j===3?{l:'medium'}:{}),...(j===2+nc?{r:'medium'}:{}),...(i===tA+1?{t:'medium'}:{}),...(i===rows.length-1?{b:'medium'}:{})}:{}),...(i===tA?{t:'medium'}:{}),...(i===rows.length-1?{b:'medium'}:{})}}}}
   RP([]);
   const sm=GRPS.filter(g=>t.sum[g]),dr={},gray=new Set(),b0=rows.length;
   for(const g of sm){const e=t.sum[g],r=R();dr[g]=r;push(A.disp,g,`C${r}`);gray.add(rows.length);
