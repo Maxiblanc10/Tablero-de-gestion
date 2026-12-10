@@ -237,42 +237,48 @@ VIEWS.proyeccion=()=>{const TM=proyeccion(),tot=proyTotales(TM);
  <div class="alert warn" style="margin:10px 0"><span>▲</span><span><b>Es una estimación y es solo de fee.</b> Reparto las horas vendidas de clientes fee (no incluye otros trabajos) entre las personas del equipo según su rol y sus horas disponibles, concentrando cada cliente en pocas personas. No son horas cargadas en Odoo. En rojo, las horas que el equipo vendió y no alcanza a cubrir.</span></div>
  ${TM.map(teamCard).join('')}<h2>Totales <small>todos los equipos</small></h2><div class="card" style="max-width:700px">${sumTable(tot,'ptt')}</div>`};
 AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_Fee_BW_${D.mes}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
-// ---- Excel (sin librerías): hoja con el formato del Tablero de equipos ----
+// ---- Excel (sin librerías): hoja con el formato del Tablero de equipos, con los colores de BW ----
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-const XF={def:{},b:{f:1},title:{f:2},hdr:{f:1,fill:2,al:1},n:{nf:164},nb:{nf:164,f:1},dh:{f:1,fill:3},tot:{f:1,fill:4},note:{f:3},neg:{nf:165},negb:{nf:165,f:1},red:{f:4},rneg:{nf:165,f:5}};
-const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},THIN={l:'thin',r:'thin',t:'thin',b:'thin'};
-function proyRows(TM){const rows=[],R=()=>rows.length+1;const C=(v,s='def',o)=>({v,s,o}),F=(f,v,s='def',o)=>({f,v:r2(v),s,o});
- const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<5;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===4?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:5}:{})}}}};
- rows.push([C(`Proyección de Fee · ${D.mesNombre}`,'title')]);
- rows.push([C('ESTIMACIÓN: reparto sugerido de las horas vendidas de clientes fee (facturas del mes) entre las personas de cada equipo, según rol y disponibilidad. No incluye otros trabajos y no son horas cargadas en Odoo.','note')]);rows.push([]);
+const FN={reg:{sz:10,c:'FF00066C'},b:{sz:10,b:1,c:'FF00066C'},title:{sz:20,b:1,c:'FF00066C',n:'Arial Rounded MT Bold'},band:{sz:12,b:1,c:'FFFFFFFF'},hw:{sz:10,b:1,c:'FFFFFFFF'},note:{sz:9,i:1,c:'FF5C6290'}};
+const FL={navy:'FF00066C',cian:'FF93D7E6',cel:'FFB2E3ED',azul:'FF0180B1',rosa:'FFFF4CAA',rosat:'FFFFE0F0',gris:'FFE4E4E4',zeb:'FFF3FAFD',dh:'FF3FBAD4'};
+const XF={def:{f:'reg'},b:{f:'b'},title:{f:'title'},note:{f:'note'},band:{f:'band',fill:'navy'},bandr:{f:'b',fill:'rosa'},hdr:{f:'b',fill:'cian',al:1},dh:{f:'b',fill:'dh',al:1},
+ n:{f:'reg',nf:164},nb:{f:'b',nf:164},neg:{f:'reg',nf:165},negb:{f:'b',nf:165},tot:{f:'hw',fill:'azul'},totn:{f:'hw',fill:'azul',nf:164}};
+const BDC={medium:['medium','FF00066C'],thin:['thin','FF00066C'],thing:['thin','FFCDD0E6'],thinr:['thin','FFFF4CAA']};
+const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},G={l:'thing',r:'thing',t:'thing',b:'thing'},RS={l:'thinr',r:'thinr',t:'thinr',b:'thinr'};
+function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=ht;rows.push(a)};const C=(v,s='def',o)=>({v,s,o}),F=(f,v,s='def',o)=>({f,v:r2(v),s,o});
+ const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<5;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===4?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:'gris'}:{})}}}};
+ RP([C('PROYECCIÓN DE FEE','title')],34);
+ RP([C(`${D.mesNombre} · horas por equipo, persona y cliente`,'b')]);
+ RP([C('ESTIMACIÓN: reparto sugerido de las horas vendidas de clientes fee (facturas del mes) entre las personas de cada equipo, según rol y disponibilidad. No incluye otros trabajos y no son horas cargadas en Odoo.','note')]);RP([]);
  const A={disp:{},vend:{},sd:{},sv:{}},push=(o,k,v)=>(o[k]??=[]).push(v);
  for(const t of TM){const nc=t.clients.length,last=colL(2+nc),cons=colL(3+nc),dsc=colL(4+nc);
-  rows.push([C('EQUIPO '+t.g.toUpperCase(),'title')]);rows.push([]);
-  rows.push([C('Recurso','hdr',{bd:THICK}),C('Rol','hdr',{bd:THICK}),C('HORAS PRODUCTIVAS','hdr',{bd:THICK}),...t.clients.map(c=>C(shortCli(c),'hdr',{bd:THICK})),C('CONSUMIDAS','hdr',{bd:THICK}),C('DISPONIBLES','hdr',{bd:THICK})]);
-  const first=R(),pr={},fr={},rr={},colTot=t.clients.map(()=>0);let capT=0,usedT=0,dispT=0;
-  for(const p of t.people){const r=R(),used=Object.values(p.as).reduce((a,b)=>a+b,0);(pr[p.grp]??=[]).push(r);(rr[p.rol]??=[]).push(r);capT+=p.cap;usedT+=used;dispT+=p.cap-used;t.clients.forEach((c,i)=>colTot[i]+=p.as[c]||0);
-   rows.push([C(p.n,p.n===t.g?'b':'def'),C(ROLE_ABBR[p.rol]),C(r2(p.cap),'n'),...t.clients.map(c=>p.as[c]>.005?C(r2(p.as[c]),'n'):C('')),nc?F(`SUM(D${r}:${last}${r})`,used,'nb'):C(0,'nb'),F(`C${r}-${cons}${r}`,p.cap-used,'negb')])}
-  for(const g of GRPS)if(t.falt[g]){const r=R(),used=Object.values(t.falt[g]).reduce((a,b)=>a+b,0);(fr[g]??=[]).push(r);usedT+=used;t.clients.forEach((c,i)=>colTot[i]+=t.falt[g][c]||0);
-   rows.push([C('SIN CUBRIR','red',{bd:THIN}),C(GNOM[g].split(' (')[0],'red',{bd:THIN}),C('','def',{bd:THIN}),...t.clients.map(c=>t.falt[g][c]>.005?C(r2(t.falt[g][c]),'rneg',{bd:THIN}):C('','def',{bd:THIN})),F(`SUM(D${r}:${last}${r})`,used,'rneg',{bd:THIN}),C('','def',{bd:THIN})])}
-  const lr=R()-1,TB={t:'medium',b:'medium'};
-  rows.push([C('TOTAL EQUIPO','b',{bd:TB}),C('','def',{bd:TB}),F(`SUM(C${first}:C${lr})`,capT,'nb',{bd:TB}),...t.clients.map((c,i)=>F(`SUM(${colL(3+i)}${first}:${colL(3+i)}${lr})`,colTot[i],'nb',{bd:TB})),F(`SUM(${cons}${first}:${cons}${lr})`,usedT,'nb',{bd:TB}),F(`SUM(${dsc}${first}:${dsc}${lr})`,dispT,'negb',{bd:TB})]);
-  rows.push([]);
+  RP([C('EQUIPO '+t.g.toUpperCase(),'band'),...Array.from({length:nc+4},()=>C('','band'))],24);
+  const HB={bd:THICK};
+  RP([C('Recurso','hdr',HB),C('Rol','hdr',HB),C('HORAS PRODUCTIVAS','hdr',HB),...t.clients.map(c=>C(shortCli(c),'hdr',HB)),C('CONSUMIDAS','hdr',HB),C('DISPONIBLES','hdr',HB)],34);
+  const first=R(),pr={},fr={},rr={},colTot=t.clients.map(()=>0);let capT=0,usedT=0,dispT=0,k=0;
+  for(const p of t.people){const r=R(),used=Object.values(p.as).reduce((a,b)=>a+b,0),fl=p.n===t.g?'cel':(k++%2?'zeb':undefined),o={bd:G,fill:fl};(pr[p.grp]??=[]).push(r);(rr[p.rol]??=[]).push(r);capT+=p.cap;usedT+=used;dispT+=p.cap-used;t.clients.forEach((c,i)=>colTot[i]+=p.as[c]||0);
+   RP([C(p.n,p.n===t.g?'b':'def',o),C(ROLE_ABBR[p.rol],'def',o),C(r2(p.cap),'n',o),...t.clients.map(c=>p.as[c]>.005?C(r2(p.as[c]),'n',o):C('','def',o)),nc?F(`SUM(D${r}:${last}${r})`,used,'nb',o):C(0,'nb',o),F(`C${r}-${cons}${r}`,p.cap-used,'negb',o)])}
+  for(const g of GRPS)if(t.falt[g]){const r=R(),used=Object.values(t.falt[g]).reduce((a,b)=>a+b,0),o={bd:RS,fill:'rosat'};(fr[g]??=[]).push(r);usedT+=used;t.clients.forEach((c,i)=>colTot[i]+=t.falt[g][c]||0);
+   RP([C('SIN CUBRIR','b',o),C(GNOM[g].split(' (')[0],'b',o),C('','def',o),...t.clients.map(c=>t.falt[g][c]>.005?C(r2(t.falt[g][c]),'nb',o):C('','def',o)),F(`SUM(D${r}:${last}${r})`,used,'nb',o),C('','def',o)])}
+  const lr=R()-1,TB={bd:{t:'medium',b:'medium'}};
+  RP([C('TOTAL EQUIPO','tot',TB),C('','tot',TB),F(`SUM(C${first}:C${lr})`,capT,'totn',TB),...t.clients.map((c,i)=>F(`SUM(${colL(3+i)}${first}:${colL(3+i)}${lr})`,colTot[i],'totn',TB)),F(`SUM(${cons}${first}:${cons}${lr})`,usedT,'totn',TB),F(`SUM(${dsc}${first}:${dsc}${lr})`,dispT,'totn',TB)],20);
+  RP([]);
   const sm=GRPS.filter(g=>t.sum[g]),dr={},gray=new Set(),b0=rows.length;
   for(const g of sm){const e=t.sum[g],r=R();dr[g]=r;push(A.disp,g,`C${r}`);gray.add(rows.length);
-   rows.push([C('HS DISPONIBILIDAD '+GLAB[g],'b'),C(''),(pr[g]||[]).length?F(pr[g].map(x=>`C${x}`).join('+'),e.disp,'nb'):C(0,'nb')]);
-   if(g==='Consultoría')for(const s of e.subs){const q=R();dr[s.rol]=q;push(A.sd,s.rol,`C${q}`);gray.add(rows.length);rows.push([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),(rr[s.rol]||[]).length?F(rr[s.rol].map(x=>`C${x}`).join('+'),s.disp,'n'):C(0,'n')])}}
-  rows.push([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','b')]);
+   RP([C('HS DISPONIBILIDAD '+GLAB[g],'b'),C(''),(pr[g]||[]).length?F(pr[g].map(x=>`C${x}`).join('+'),e.disp,'nb'):C(0,'nb')]);
+   if(g==='Consultoría')for(const s of e.subs){const q=R();dr[s.rol]=q;push(A.sd,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),(rr[s.rol]||[]).length?F(rr[s.rol].map(x=>`C${x}`).join('+'),s.disp,'n'):C(0,'n')])}}
+  RP([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','dh')]);
   for(const g of sm){const e=t.sum[g],r=R();push(A.vend,g,`C${r}`);const cells=[...(pr[g]||[]),...(fr[g]||[])].map(x=>`${cons}${x}`);gray.add(rows.length);
-   rows.push([C('HS VENDIDAS '+GLAB[g],'b'),C(''),cells.length?F(cells.join('+'),e.vend,'nb'):C(0,'nb'),F(`C${dr[g]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
-   if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.sv,s.rol,`C${q}`);gray.add(rows.length);rows.push([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.vend),'n'),F(`C${dr[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
-  box(b0,rows.length-1,gray);rows.push([]);rows.push([])}
- const tot=proyTotales(TM);rows.push([C('TOTALES · todos los equipos','tot')]);rows.push([]);
+   RP([C('HS VENDIDAS '+GLAB[g],'b'),C(''),cells.length?F(cells.join('+'),e.vend,'nb'):C(0,'nb'),F(`C${dr[g]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
+   if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.sv,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.vend),'n'),F(`C${dr[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
+  box(b0,rows.length-1,gray);RP([]);RP([])}
+ const tot=proyTotales(TM);RP([C('TOTALES · TODOS LOS EQUIPOS','bandr'),C('','bandr'),C('','bandr'),C('','bandr'),C('','bandr')],24);
  const td={},gray=new Set(),b0=rows.length;
- for(const e of tot){const r=R();td[e.grp]=r;gray.add(rows.length);rows.push([C('HS DISPONIBILIDAD '+GLAB[e.grp],'b'),C(''),F((A.disp[e.grp]||['0']).join('+'),e.disp,'nb')]);
-  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();td[s.rol]=q;gray.add(rows.length);rows.push([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sd[s.rol]||['0']).join('+'),s.disp,'n')])}}
- rows.push([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','b')]);
- for(const e of tot){const r=R();gray.add(rows.length);rows.push([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
-  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);rows.push([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
+ for(const e of tot){const r=R();td[e.grp]=r;gray.add(rows.length);RP([C('HS DISPONIBILIDAD '+GLAB[e.grp],'b'),C(''),F((A.disp[e.grp]||['0']).join('+'),e.disp,'nb')]);
+  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();td[s.rol]=q;gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sd[s.rol]||['0']).join('+'),s.disp,'n')])}}
+ RP([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','dh')]);
+ for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
+  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
  box(b0,rows.length-1,gray);
  return rows}
 function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -285,22 +291,25 @@ function zipStore(files){const enc=new TextEncoder(),T=[];for(let n=0;n<256;n++)
  const cs=cen.reduce((a,b)=>a+b.length,0),end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
  const all=[...parts,...cen,end],out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let p=0;for(const b of all){out.set(b,p);p+=b.length}return out}
 function proyXlsx(TM){const rows=proyRows(TM);
- const bds=['<border><left/><right/><top/><bottom/><diagonal/></border>'],bk={'':0},xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'],xk={'def||':0};
- const bid=b=>{if(!b)return 0;const k=JSON.stringify(b);if(bk[k]!=null)return bk[k];const e=x=>b[x]?` style="${b[x]}"><color auto="1"/>`:'>';bds.push(`<border><left${e('l')}${b.l?'</left>':''}<right${e('r')}${b.r?'</right>':''}<top${e('t')}${b.t?'</top>':''}<bottom${e('b')}${b.b?'</bottom>':''}<diagonal/></border>`.replace(/<(left|right|top|bottom)>(?=<)/g,'<$1/>'));return bk[k]=bds.length-1};
- const sid=c=>{const s=XF[c.s||'def'],o=c.o||{},fill=o.fill??s.fill??0,b=bid(o.bd&&Object.values(o.bd).some(Boolean)?o.bd:null),k=`${c.s||'def'}|${fill}|${b}`;if(xk[k]!=null)return xk[k];
-  xfs.push(`<xf numFmtId="${s.nf||0}" fontId="${s.f||0}" fillId="${fill}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${s.al?' applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>':'/>'}`);return xk[k]=xfs.length-1};
- const sheet=rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>{if(!c)return '';const has=c.o&&(c.o.fill||c.o.bd);if((c.v===''||c.v==null)&&!has)return '';const a=colL(j)+(i+1),st=sid(c),s=st?` s="${st}"`:'';
+ const fnt=[],fk={},fid=n=>{if(fk[n]!=null)return fk[n];const f=FN[n];fnt.push(`<font>${f.b?'<b/>':''}${f.i?'<i/>':''}<sz val="${f.sz}"/><color rgb="${f.c}"/><name val="${f.n||'Arial'}"/></font>`);return fk[n]=fnt.length-1};
+ const fls=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],lk={},lid=n=>{if(!n)return 0;if(lk[n]!=null)return lk[n];fls.push(`<fill><patternFill patternType="solid"><fgColor rgb="${FL[n]}"/><bgColor indexed="64"/></patternFill></fill>`);return lk[n]=fls.length-1};
+ const bds=['<border><left/><right/><top/><bottom/><diagonal/></border>'],bk={},bid=b=>{const k=JSON.stringify(b);if(bk[k]!=null)return bk[k];const e=(n,x)=>b[x]?`<${n} style="${BDC[b[x]][0]}"><color rgb="${BDC[b[x]][1]}"/></${n}>`:`<${n}/>`;bds.push(`<border>${e('left','l')}${e('right','r')}${e('top','t')}${e('bottom','b')}<diagonal/></border>`);return bk[k]=bds.length-1};
+ fid('reg');const xfs=[],xk={};
+ const sid=c=>{const s=XF[c.s||'def'],o=c.o||{},fill=o.fill||s.fill,bd=o.bd&&Object.values(o.bd).some(Boolean)?o.bd:null,k=`${c.s||'def'}|${fill||''}|${bd?JSON.stringify(bd):''}`;if(xk[k]!=null)return xk[k];
+  xfs.push(`<xf numFmtId="${s.nf||0}" fontId="${fid(s.f)}" fillId="${lid(fill)}" borderId="${bd?bid(bd):0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${s.al?' applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>':'/>'}`);return xk[k]=xfs.length-1};
+ sid({s:'def'});
+ const sheet=rows.map((r,i)=>`<row r="${i+1}"${r.ht?` ht="${r.ht}" customHeight="1"`:''}>${r.map((c,j)=>{if(!c)return '';const has=(c.o&&(c.o.fill||c.o.bd))||XF[c.s||'def'].fill;if((c.v===''||c.v==null)&&!has)return '';const a=colL(j)+(i+1),st=sid(c),s=` s="${st}"`;
   if(c.v===''||c.v==null)return `<c r="${a}"${s}/>`;
   if(c.f)return `<c r="${a}"${s}><f>${xesc(c.f)}</f><v>${c.v}</v></c>`;
   return typeof c.v==='number'?`<c r="${a}"${s}><v>${c.v}</v></c>`:`<c r="${a}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`}).join('')}</row>`).join('');
  const H0='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
- const styles=H0+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="#,##0.0;[Red]-#,##0.0"/></numFmts><fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FFC00000"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF92D050"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/></patternFill></fill></fills><borders count="${bds.length}">${bds.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
+ const styles=H0+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="#,##0.0;[Red]-#,##0.0"/></numFmts><fonts count="${fnt.length}">${fnt.join('')}</fonts><fills count="${fls.length}">${fls.join('')}</fills><borders count="${bds.length}">${bds.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
  const files=[['[Content_Types].xml',H0+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
   ['_rels/.rels',H0+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
   ['xl/workbook.xml',H0+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Proyección de Fee" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>'],
   ['xl/_rels/workbook.xml.rels',H0+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
   ['xl/styles.xml',styles],
-  ['xl/worksheets/sheet1.xml',H0+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="3" width="19" customWidth="1"/><col min="4" max="60" width="15" customWidth="1"/></cols><sheetData>${sheet}</sheetData></worksheet>`]];
+  ['xl/worksheets/sheet1.xml',H0+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF00066C"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="60" width="15" customWidth="1"/></cols><sheetData>${sheet}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]];
  return zipStore(files)}
 //PROY-END
 const GN={'Digital':'Digital (Julián Iturrería, Alejandra Sotelo, Fernando Rial, Tobias Ini)'};
