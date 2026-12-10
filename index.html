@@ -192,7 +192,7 @@ function shortCli(s){s=s.replace(/^S\.A\.\s+/i,'');for(let i=0;i<2;i++)s=s.repla
 const digOwner=f=>/humand/i.test(f.cli)?'Tobias Ini':/bot/i.test(f.proy)?'Fernando Rial':'Julián Iturrería';
 // Asignación sugerida de horas vendidas a personas (estimación)
 function proyeccion(){
- const eps=.01,teams={};const mk=g=>teams[g]??={g,people:[],dem:{},falt:{},cli:{}};
+ const eps=.01,teams={},PLAN=D.plan||[];const mk=g=>teams[g]??={g,people:[],dem:{},falt:{},cli:{}};
  D.recursos.forEach(p=>mk(p.ger).people.push({n:p.n,rol:p.rol,grp:GRP(p.rol),cap:p.disp,rem:p.disp,as:{}}));
  const owner={};D.todas.forEach(f=>{if(f.ger!=='Dirección'&&!owner[f.cli])owner[f.cli]=f.ger});
  D.facturas.forEach(f=>{let g=f.ger;if(g==='Dirección'&&owner[f.cli]&&teams[owner[f.cli]])g=owner[f.cli];const t=mk(g);
@@ -205,6 +205,10 @@ function proyeccion(){
   for(const grp of GRPS){const ppl=t.people.filter(p=>p.grp===grp),items=[];
    for(const cli in t.dem[grp]||{})for(const kk in t.dem[grp][cli]){const [sub,pref]=kk.split('§');items.push({cli,sub,pref,h:t.dem[grp][cli][kk]})}
    items.sort((a,b)=>b.h-a.h);
+   // 1) Planificación real (Odoo > Planeación): horas ya planificadas de cada persona en cada cliente
+   for(const l of PLAN){const pp=ppl.find(p=>p.n===l.n);if(!pp)continue;let h=l.h;
+    const its=items.filter(i=>i.cli===l.cli&&i.h>eps).sort((a,b)=>(b.sub===pp.rol)-(a.sub===pp.rol)||b.h-a.h);
+    for(const it of its){if(h<=eps||pp.rem<=eps)break;const x=Math.min(h,it.h,pp.rem);pp.as[it.cli]=(pp.as[it.cli]||0)+x;pp.rem-=x;it.h-=x;h-=x;t.real=(t.real||0)+x}}
    for(const it of items){let d=it.h;
     const pp=it.pref&&ppl.find(p=>p.n===it.pref);if(pp&&pp.rem>eps){const x=Math.min(d,pp.rem);pp.as[it.cli]=(pp.as[it.cli]||0)+x;pp.rem-=x;d-=x}
     while(d>eps){let pool=ppl.filter(p=>p.rem>eps&&p.rol===it.sub);if(!pool.length)pool=ppl.filter(p=>p.rem>eps);if(!pool.length)break;
@@ -238,7 +242,7 @@ function teamCard(t,i){const nc=t.clients.length;const hd=t.clients.map(c=>`<th 
  return `<h2>Equipo ${esc(D.gn[t.g]?t.g:t.g)} <small>${t.people.length} personas · ${nc} clientes${nf2?' · hay horas sin cubrir':''}</small></h2><div class="card"><div class="wrap"><table class="ptbl"><thead><tr><th>Recurso</th><th>Rol</th><th>Horas productivas</th>${hd}<th>Consumidas</th><th>Disponibles</th></tr></thead><tbody>${prow}${frow}${trow}</tbody></table></div><div style="margin-top:14px;max-width:640px">${sumTable(GRPS.filter(g=>t.sum[g]).map(g=>t.sum[g]),'pt'+i)}</div></div>`}
 VIEWS.proyeccion=()=>{const TM=proyeccion(),tot=proyTotales(TM);
  return `<div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Proyección <small>${esc(D.mesNombre)} · ${FQ()?'solo fee':'todos los trabajos'}</small></h2><button id="xl" class="btn">⬇ Exportar a Excel</button></div>
- <div class="alert warn" style="margin:10px 0"><span>▲</span><span><b>Es una estimación.</b> ${FQ()?'Solo fee: reparto las horas vendidas de clientes fee (no incluye otros trabajos).':'Todos los trabajos: reparto las horas vendidas de clientes fee y no fee.'} Reparto entre las personas del equipo según su rol y sus horas disponibles, concentrando cada cliente en pocas personas. No son horas cargadas en Odoo. En rojo, las horas que el equipo vendió y no alcanza a cubrir.</span></div>
+ <div class="alert warn" style="margin:10px 0"><span>▲</span><span><b>Es una estimación.</b> ${FQ()?'Solo fee: horas vendidas de clientes fee (no incluye otros trabajos).':'Todos los trabajos: horas vendidas de clientes fee y no fee.'} ${(D.plan||[]).length?`Primero respeto la <b>planificación real de Odoo</b> (${H(TM.reduce((a,t)=>a+(t.real||0),0))} h ya planificadas a personas del equipo) y el resto lo estimo: `:'Reparto '}entre las personas del equipo según su rol y sus horas disponibles, concentrando cada cliente en pocas personas. No son horas cargadas en Odoo. En rojo, las horas que el equipo vendió y no alcanza a cubrir.</span></div>
  ${TM.map(teamCard).join('')}<h2>Totales <small>todos los equipos</small></h2><div class="card" style="max-width:700px">${sumTable(tot,'ptt')}</div>`};
 AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_BW_${D.mes}${FQ()?'_Fee':''}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
 // ---- Excel (sin librerías): hoja con el formato del Tablero de equipos, con los colores de BW ----
