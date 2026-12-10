@@ -79,7 +79,7 @@ const ROLE_ABBR={'Diseño gráfico':'Diseño','Editor de video':'Video','Consult
 const TABS=[['resumen','Resumen'],['roles','Roles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes'],['proyeccion','Proyección']];
 function workdays(y,m,hol){const out=[];const last=new Date(y,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(w>0&&w<6&&!hol.includes(iso))out.push(iso)}return out}
 function avance(){const [y,m]=D.mes.split('-').map(Number),days=workdays(y,m,D.feriados),t=new Date(),ti=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
- const cur=ti.startsWith(D.mes),done=cur?days.filter(d=>d<=ti).length:days.length;const hol=D.feriados.filter(f=>f.startsWith(D.mes)&&![0,6].includes(new Date(f+'T12:00:00').getDay()));return{total:days.length,done,pct:done/days.length,closed:!cur,first:days[0],last:days[days.length-1],hol}}
+ const tot=D.diasHab||days.length,cur=ti.startsWith(D.mes),done=Math.min(tot,cur?days.filter(d=>d<=ti).length:days.length);const hol=D.feriados.filter(f=>f.startsWith(D.mes)&&![0,6].includes(new Date(f+'T12:00:00').getDay()));return{total:tot,done,pct:done/tot,odoo:!!D.diasHab&&D.diasHab!==days.length,closed:!cur,first:days[0],last:days[days.length-1],hol}}
 function sem(p,ref){if(p==null||!isFinite(p))return{c:'na',t:'Sin dato',i:'–'};const d=(p-ref)*100,a=Math.abs(d);
  if(a<=10)return{c:'ok',t:'En ritmo',i:'●'};if(a<=20)return{c:'warn',t:d>0?'Por encima':'Por debajo',i:'▲'};return{c:'bad',t:d>0?'Muy por encima':'Muy por debajo',i:'■'}}
 const pill=(p,ref)=>{const s=sem(p,ref);return `<span class="pill ${s.c}" title="${p==null?'':P(p)+' vs avance '+P(ref)}">${s.i} ${s.t}${p==null?'':' · '+P(p)}</span>`};
@@ -95,7 +95,7 @@ function init(){
  $('#sub').textContent=`${D.mesNombre} · ${AV.closed?'mes cerrado':'mes en curso'} · Tipo de cambio al ${D.tc.fecha.split('-').reverse().join('/')}: dólar blue $ ${nf.format(D.tc.blue)}${$('#fee').checked?' · Mostrando solo clientes fee':''}`;
  $('#upd').textContent=ACT?'Última actualización de datos: '+ACT.split('-').reverse().join('/'):'';
  $('#mtit').textContent=`Avance del mes · ${AV.total} días hábiles`;$('#mpct').textContent=`${AV.done} de ${AV.total} días · ${P(AV.pct)}`;
- $('#mfill').style.width=AV.pct*100+'%';const fd=x=>x.split('-').reverse().slice(0,2).join('/');$('#mfrom').textContent=fd(AV.first);$('#mto').textContent=(AV.hol.length?'Sin sáb., dom. ni feriados/no laborables ('+AV.hol.map(fd).join(', ')+') · ':'Sin sábados ni domingos · ')+fd(AV.last);
+ $('#mfill').style.width=AV.pct*100+'%';const fd=x=>x.split('-').reverse().slice(0,2).join('/');$('#mfrom').textContent=fd(AV.first);$('#mto').textContent=(AV.hol.length?'Sin sáb., dom. ni feriados/no laborables ('+AV.hol.map(fd).join(', ')+') · ':'Sin sábados ni domingos · ')+fd(AV.last)+(AV.odoo?' · según calendario de Odoo':'');
  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-k="${k}" aria-selected="${k===TAB}">${l}</button>`).join('');
  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.k}};
  route()}
