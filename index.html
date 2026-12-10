@@ -221,9 +221,9 @@ function proyeccion(){
 function proyTotales(TM){const T={};for(const t of TM)for(const grp in t.sum){const s=t.sum[grp],e=T[grp]??={grp,disp:0,vend:0,subs:{}};e.disp+=s.disp;e.vend+=s.vend;for(const x of s.subs){const y=e.subs[x.rol]??={rol:x.rol,disp:0,vend:0};y.disp+=x.disp;y.vend+=x.vend}}
  return GRPS.filter(g=>T[g]).map(g=>{const e=T[g];e.dif=e.disp-e.vend;e.pers=e.dif/130;e.subs=Object.values(e.subs).map(x=>({...x,dif:x.disp-x.vend,pers:(x.disp-x.vend)/130}));return e})}
 const dif=(v,pers)=>`<span class="${v<-0.5?'neg':v>0.5?'pos':''}">${v>0?'+':''}${H(v)}</span>`;
-function sumTable(rows,id){return `<table class="stbl"><thead><tr><th>Rol</th><th>Disponibles</th><th>Vendidas</th><th>Diferencia</th><th>Personas (÷130)</th></tr></thead><tbody>${rows.map((e,i)=>{const sid=id+'-'+i;
-  return `<tr><td>${e.grp==='Consultoría'&&e.subs.length>1?`<button class="tg" data-tg="${esc(sid)}" aria-expanded="false"><i>▸</i> ${GNOM[e.grp]}</button>`:GNOM[e.grp]}</td><td>${H(e.disp)}</td><td>${H(e.vend)}</td><td>${dif(e.dif)}</td><td>${dif(e.pers)}</td></tr>`+
-  (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="5"><table><tbody>${e.subs.map(x=>`<tr><td style="padding-left:22px">${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td><td>${dif(x.pers)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
+function sumTable(rows,id){return `<table class="stbl"><thead><tr><th>Rol</th><th>Disponibles</th><th>Vendidas</th><th>Diferencia</th></tr></thead><tbody>${rows.map((e,i)=>{const sid=id+'-'+i;
+  return `<tr><td>${e.grp==='Consultoría'&&e.subs.length>1?`<button class="tg" data-tg="${esc(sid)}" aria-expanded="false"><i>▸</i> ${GNOM[e.grp]}</button>`:GNOM[e.grp]}</td><td>${H(e.disp)}</td><td>${H(e.vend)}</td><td>${dif(e.dif)}</td></tr>`+
+  (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="4"><table><tbody>${e.subs.map(x=>`<tr><td style="padding-left:22px">${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
 function teamCard(t,i){const nc=t.clients.length;const hd=t.clients.map(c=>`<th title="${esc(c)}">${esc(shortCli(c))}</th>`).join('');
  const cell=v=>v>.005?H(v):'';
  const prow=t.people.map(p=>{const used=Object.values(p.as).reduce((a,b)=>a+b,0);return `<tr><td>${p.n===t.g?'<b>'+esc(p.n)+'</b>':esc(p.n)}</td><td>${ROLE_ABBR[p.rol]}</td><td><b>${H(p.cap)}</b></td>${t.clients.map(c=>`<td>${cell(p.as[c]||0)}</td>`).join('')}<td><b>${H(used)}</b></td><td><b>${H(p.cap-used)}</b></td></tr>`}).join('');
@@ -246,7 +246,7 @@ const XF={def:{f:'reg'},b:{f:'b'},title:{f:'title'},note:{f:'note'},band:{f:'ban
 const BDC={medium:['medium','FF00066C'],thin:['thin','FF00066C'],thing:['thin','FFCDD0E6'],thinr:['thin','FFFF4CAA']};
 const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},G={l:'thing',r:'thing',t:'thing',b:'thing'},RS={l:'thinr',r:'thinr',t:'thinr',b:'thinr'};
 function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=ht;rows.push(a)};const C=(v,s='def',o)=>({v,s,o}),F=(f,v,s='def',o)=>({f,v:r2(v),s,o});
- const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<5;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===4?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:'gris'}:{})}}}};
+ const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<4;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===3?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:'gris'}:{})}}}};
  RP([C('PROYECCIÓN DE FEE','title')],34);
  RP([C(`${D.mesNombre} · horas por equipo, persona y cliente`,'b')]);
  RP([C('ESTIMACIÓN: reparto sugerido de las horas vendidas de clientes fee (facturas del mes) entre las personas de cada equipo, según rol y disponibilidad. No incluye otros trabajos y no son horas cargadas en Odoo.','note')]);RP([]);
@@ -267,18 +267,18 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
   for(const g of sm){const e=t.sum[g],r=R();dr[g]=r;push(A.disp,g,`C${r}`);gray.add(rows.length);
    RP([C('HS DISPONIBILIDAD '+GLAB[g],'b'),C(''),(pr[g]||[]).length?F(pr[g].map(x=>`C${x}`).join('+'),e.disp,'nb'):C(0,'nb')]);
    if(g==='Consultoría')for(const s of e.subs){const q=R();dr[s.rol]=q;push(A.sd,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),(rr[s.rol]||[]).length?F(rr[s.rol].map(x=>`C${x}`).join('+'),s.disp,'n'):C(0,'n')])}}
-  RP([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','dh')]);
+  RP([C(''),C(''),C(''),C('DIFERENCIA','dh')]);
   for(const g of sm){const e=t.sum[g],r=R();push(A.vend,g,`C${r}`);const cells=[...(pr[g]||[]),...(fr[g]||[])].map(x=>`${cons}${x}`);gray.add(rows.length);
-   RP([C('HS VENDIDAS '+GLAB[g],'b'),C(''),cells.length?F(cells.join('+'),e.vend,'nb'):C(0,'nb'),F(`C${dr[g]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
-   if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.sv,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.vend),'n'),F(`C${dr[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
+   RP([C('HS VENDIDAS '+GLAB[g],'b'),C(''),cells.length?F(cells.join('+'),e.vend,'nb'):C(0,'nb'),F(`C${dr[g]}-C${r}`,e.dif,'negb')]);
+   if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.sv,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.vend),'n'),F(`C${dr[s.rol]}-C${q}`,s.dif,'neg')])}}
   box(b0,rows.length-1,gray);RP([]);RP([])}
- const tot=proyTotales(TM);RP([C('TOTALES · TODOS LOS EQUIPOS','bandr'),C('','bandr'),C('','bandr'),C('','bandr'),C('','bandr')],24);
+ const tot=proyTotales(TM);RP([C('TOTALES · TODOS LOS EQUIPOS','bandr'),C('','bandr'),C('','bandr'),C('','bandr')],24);
  const td={},gray=new Set(),b0=rows.length;
  for(const e of tot){const r=R();td[e.grp]=r;gray.add(rows.length);RP([C('HS DISPONIBILIDAD '+GLAB[e.grp],'b'),C(''),F((A.disp[e.grp]||['0']).join('+'),e.disp,'nb')]);
   if(e.grp==='Consultoría')for(const s of e.subs){const q=R();td[s.rol]=q;gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sd[s.rol]||['0']).join('+'),s.disp,'n')])}}
- RP([C(''),C(''),C(''),C('DIFERENCIA','dh'),C('Personas','dh')]);
- for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb'),F(`D${r}/130`,e.pers,'negb')]);
-  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg'),F(`D${q}/130`,s.pers,'neg')])}}
+ RP([C(''),C(''),C(''),C('DIFERENCIA','dh')]);
+ for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb')]);
+  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg')])}}
  box(b0,rows.length-1,gray);
  return rows}
 function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
