@@ -270,7 +270,7 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
   RP([C('EQUIPO '+t.g.toUpperCase(),'band'),...Array.from({length:N2+4},()=>C('','band'))],24);
   const HB={bd:THICK},AX=c=>t.ext[c]&&!t.cli[c];
   const h1=R();
-  RP([C('Recurso','hdr',HB),C('Rol','hdr',HB),C('HORAS PRODUCTIVAS','hdr',HB),...t.clients.flatMap(c=>[C(shortCli(c),'hdr',AX(c)?{...HB,fill:'amb'}:HB),C('','hdr',AX(c)?{...HB,fill:'amb'}:HB)]),C('CONSUMIDAS','hdr',HB),C('DISPONIBLES','hdr',HB)],Math.max(30,12*Math.max(2,...t.clients.map(c=>wl(shortCli(c))/2+.5))+8));
+  RP([C('Recurso','hdr',HB),C('Rol','hdr',HB),C('HORAS PRODUCTIVAS','hdr',HB),...t.clients.flatMap(c=>{const f=AX(c)?{fill:'amb'}:{};return [C(shortCli(c),'hdr',{...f,bd:{...THICK,r:undefined}}),C('','hdr',{...f,bd:{...THICK,l:undefined}})]}),C('CONSUMIDAS','hdr',HB),C('DISPONIBLES','hdr',HB)],Math.max(30,12*Math.max(2,...t.clients.map(c=>wl(shortCli(c))/2+.5))+8));
   RP([C('','hdr',HB),C('','hdr',HB),C('','hdr',HB),...t.clients.flatMap(c=>[C('Plan.','hdr',AX(c)?{...HB,fill:'amb'}:HB),C('Ejec.','hdr',AX(c)?{...HB,fill:'amb'}:HB)]),C('','hdr',HB),C('','hdr',HB)],16);
   [0,1,2,3+N2,4+N2].forEach(j=>rows.merges.push(`${colL(j)}${h1}:${colL(j)}${h1+1}`));t.clients.forEach((c,i)=>rows.merges.push(`${PC(i)}${h1}:${EC(i)}${h1}`));
   const first=R(),pr={},fr={},rr={},colTot=t.clients.map(()=>0),colEj=t.clients.map(()=>0);let capT=0,usedT=0,dispT=0,k=0;
