@@ -65,7 +65,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--s1);colo
 .rbar{display:flex;align-items:center;gap:14px}.rtrack{flex:1;height:14px;background:var(--grid);border-radius:7px;overflow:hidden}.rtrack i{display:block;height:100%;border-radius:7px}.rtrack i.ok{background:var(--ok)}.rtrack i.warn{background:var(--warn)}.rtrack i.bad{background:var(--bad)}.rpct{font-size:20px;min-width:56px;text-align:right}.rpct.ok{color:var(--ok)}.rpct.warn{color:var(--warn)}.rpct.bad{color:var(--bad)}
 .sticky{overflow:auto;max-height:calc(100vh - 230px);padding-top:0}.sticky>table>thead>tr>th{position:sticky;top:0;background:var(--s1);z-index:2;box-shadow:0 1px 0 var(--line)}
 .gl{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:10px 0 0;font-size:13px}.gl dt{font-weight:600}.gl dd{margin:0;color:var(--tx2)}@media(max-width:600px){.gl{grid-template-columns:1fr}.gl dd{margin-bottom:6px}}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.btn:hover{filter:brightness(1.1)}.ptbl td,.ptbl th{white-space:nowrap}.ptbl th:nth-child(2),.ptbl td:nth-child(2){text-align:left}.ptbl thead th{border:2px solid var(--tx);text-align:center}.ptbl tr.falt td{color:var(--bad);font-weight:600;border:1px solid var(--tx2)}.ptbl tr.tot td{border-top:2px solid var(--tx);border-bottom:2px solid var(--tx)}.stbl{background:color-mix(in srgb,var(--tx) 10%,var(--s1));border:2px solid var(--tx)}.stbl tr.subr td{padding:0;background:var(--bg)}.stbl tr.subr table td{border-bottom:1px solid var(--grid)}.stbl tr.subr table{width:100%}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.btn:hover{filter:brightness(1.1)}.ptbl td,.ptbl th{white-space:nowrap}.ptbl th:nth-child(2),.ptbl td:nth-child(2){text-align:left}.ptbl thead th{border:2px solid var(--tx);text-align:center}.ptbl tr.falt td{color:var(--bad);font-weight:600;border:1px solid var(--tx2)}.ptbl td.libre{background:color-mix(in srgb,var(--ok) 16%,var(--s1));box-shadow:inset 0 0 0 1px var(--ok)}.ptbl tr.tot td{border-top:2px solid var(--tx);border-bottom:2px solid var(--tx)}.stbl{background:color-mix(in srgb,var(--tx) 10%,var(--s1));border:2px solid var(--tx)}.stbl tr.subr td{padding:0;background:var(--bg)}.stbl tr.subr table td{border-bottom:1px solid var(--grid)}.stbl tr.subr table{width:100%}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
 </style>
 <script>
@@ -226,7 +226,7 @@ function sumTable(rows,id){return `<table class="stbl"><thead><tr><th>Rol</th><t
   (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="4"><table><tbody>${e.subs.map(x=>`<tr><td style="padding-left:22px">${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
 function teamCard(t,i){const nc=t.clients.length;const hd=t.clients.map(c=>`<th title="${esc(c)}">${esc(shortCli(c))}</th>`).join('');
  const cell=v=>v>.005?H(v):'';
- const prow=t.people.map(p=>{const used=Object.values(p.as).reduce((a,b)=>a+b,0);return `<tr><td>${p.n===t.g?'<b>'+esc(p.n)+'</b>':esc(p.n)}</td><td>${ROLE_ABBR[p.rol]}</td><td><b>${H(p.cap)}</b></td>${t.clients.map(c=>`<td>${cell(p.as[c]||0)}</td>`).join('')}<td><b>${H(used)}</b></td><td><b>${H(p.cap-used)}</b></td></tr>`}).join('');
+ const prow=t.people.map(p=>{const used=Object.values(p.as).reduce((a,b)=>a+b,0);return `<tr><td>${p.n===t.g?'<b>'+esc(p.n)+'</b>':esc(p.n)}</td><td>${ROLE_ABBR[p.rol]}</td><td><b>${H(p.cap)}</b></td>${t.clients.map(c=>`<td>${cell(p.as[c]||0)}</td>`).join('')}<td><b>${H(used)}</b></td><td${p.cap-used>.5?' class="libre"':''}><b>${H(p.cap-used)}</b></td></tr>`}).join('');
  const frow=GRPS.filter(g=>t.falt[g]).map(g=>{const used=Object.values(t.falt[g]).reduce((a,b)=>a+b,0);return `<tr class="falt"><td>Sin cubrir</td><td>${GNOM[g].split(' (')[0]}</td><td></td>${t.clients.map(c=>`<td>${cell(t.falt[g][c]||0)}</td>`).join('')}<td><b>${H(used)}</b></td><td></td></tr>`}).join('');
  const nf2=Object.keys(t.falt).length;
  const cT=t.clients.map(c=>t.people.reduce((a,p)=>a+(p.as[c]||0),0)+GRPS.reduce((a,g)=>a+((t.falt[g]||{})[c]||0),0));const capT=t.people.reduce((a,p)=>a+p.cap,0),usT=t.people.reduce((a,p)=>a+Object.values(p.as).reduce((x,y)=>x+y,0),0)+GRPS.reduce((a,g)=>a+Object.values(t.falt[g]||{}).reduce((x,y)=>x+y,0),0),dpT=t.people.reduce((a,p)=>a+p.cap-Object.values(p.as).reduce((x,y)=>x+y,0),0);
@@ -239,12 +239,13 @@ VIEWS.proyeccion=()=>{const TM=proyeccion(),tot=proyTotales(TM);
 AFTER.proyeccion=()=>{$('#xl').onclick=()=>{const u=proyXlsx(proyeccion());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Proyeccion_Fee_BW_${D.mes}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
 // ---- Excel (sin librerías): hoja con el formato del Tablero de equipos, con los colores de BW ----
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-const FN={reg:{sz:10,c:'FF00066C'},b:{sz:10,b:1,c:'FF00066C'},title:{sz:20,b:1,c:'FF00066C',n:'Arial Rounded MT Bold'},band:{sz:12,b:1,c:'FFFFFFFF'},hw:{sz:10,b:1,c:'FFFFFFFF'},note:{sz:9,i:1,c:'FF5C6290'}};
-const FL={navy:'FF00066C',cian:'FF93D7E6',cel:'FFB2E3ED',azul:'FF0180B1',rosa:'FFFF4CAA',rosat:'FFFFE0F0',gris:'FFE4E4E4',zeb:'FFF3FAFD',dh:'FF3FBAD4'};
-const XF={def:{f:'reg'},b:{f:'b'},title:{f:'title'},note:{f:'note'},band:{f:'band',fill:'navy'},bandr:{f:'b',fill:'rosa'},hdr:{f:'b',fill:'cian',al:1},dh:{f:'b',fill:'dh',al:1},
+const FN={reg:{sz:10,c:'FF00066C'},b:{sz:10,b:1,c:'FF00066C'},title:{sz:20,b:1,c:'FF00066C',n:'Arial Rounded MT Bold'},band:{sz:12,b:1,c:'FFFFFFFF'},hw:{sz:10,b:1,c:'FFFFFFFF'},note:{sz:9,i:1,c:'FF5C6290'},hd:{sz:9,b:1,c:'FF00066C'}};
+const FL={navy:'FF00066C',cian:'FF93D7E6',cel:'FFB2E3ED',azul:'FF0180B1',rosa:'FFFF4CAA',rosat:'FFFFE0F0',gris:'FFE4E4E4',zeb:'FFF3FAFD',dh:'FF3FBAD4',verdet:'FFDDF5E3'};
+const XF={def:{f:'reg'},b:{f:'b'},title:{f:'title'},note:{f:'note'},band:{f:'band',fill:'navy'},bandr:{f:'b',fill:'rosa'},hdr:{f:'hd',fill:'cian',al:1},dh:{f:'b',fill:'dh',al:1},
  n:{f:'reg',nf:164},nb:{f:'b',nf:164},neg:{f:'reg',nf:165},negb:{f:'b',nf:165},tot:{f:'hw',fill:'azul'},totn:{f:'hw',fill:'azul',nf:164}};
-const BDC={medium:['medium','FF00066C'],thin:['thin','FF00066C'],thing:['thin','FFCDD0E6'],thinr:['thin','FFFF4CAA']};
-const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},G={l:'thing',r:'thing',t:'thing',b:'thing'},RS={l:'thinr',r:'thinr',t:'thinr',b:'thinr'};
+const BDC={medium:['medium','FF00066C'],thin:['thin','FF00066C'],thing:['thin','FFCDD0E6'],thinr:['thin','FFFF4CAA'],thinv:['thin','FF4CB87A']};
+const THICK={l:'medium',r:'medium',t:'medium',b:'medium'},G={l:'thing',r:'thing',t:'thing',b:'thing'},RS={l:'thinr',r:'thinr',t:'thinr',b:'thinr'},GV={l:'thinv',r:'thinv',t:'thinv',b:'thinv'};
+const wl=(s,lim=13)=>{let n=1,cur=0;for(const w of s.split(/\s+/)){const L=w.length;if(cur&&cur+1+L>lim){n++;cur=L}else cur=cur?cur+1+L:L;while(cur>lim){n++;cur-=lim}}return n};
 function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=ht;rows.push(a)};const C=(v,s='def',o)=>({v,s,o}),F=(f,v,s='def',o)=>({f,v:r2(v),s,o});
  const box=(a,b,gray)=>{for(let i=a;i<=b;i++){const r=rows[i];for(let j=0;j<4;j++){const c=r[j]=r[j]||C('');c.o={...c.o,bd:{l:j===0?'medium':undefined,r:j===3?'medium':undefined,t:i===a?'medium':undefined,b:i===b?'medium':undefined},...(gray.has(i)?{fill:'gris'}:{})}}}};
  RP([C('PROYECCIÓN DE FEE','title')],34);
@@ -254,10 +255,10 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
  for(const t of TM){const nc=t.clients.length,last=colL(2+nc),cons=colL(3+nc),dsc=colL(4+nc);
   RP([C('EQUIPO '+t.g.toUpperCase(),'band'),...Array.from({length:nc+4},()=>C('','band'))],24);
   const HB={bd:THICK};
-  RP([C('Recurso','hdr',HB),C('Rol','hdr',HB),C('HORAS PRODUCTIVAS','hdr',HB),...t.clients.map(c=>C(shortCli(c),'hdr',HB)),C('CONSUMIDAS','hdr',HB),C('DISPONIBLES','hdr',HB)],34);
+  RP([C('Recurso','hdr',HB),C('Rol','hdr',HB),C('HORAS PRODUCTIVAS','hdr',HB),...t.clients.map(c=>C(shortCli(c),'hdr',HB)),C('CONSUMIDAS','hdr',HB),C('DISPONIBLES','hdr',HB)],Math.max(30,12*Math.max(2,...t.clients.map(c=>wl(shortCli(c))))+8));
   const first=R(),pr={},fr={},rr={},colTot=t.clients.map(()=>0);let capT=0,usedT=0,dispT=0,k=0;
   for(const p of t.people){const r=R(),used=Object.values(p.as).reduce((a,b)=>a+b,0),fl=p.n===t.g?'cel':(k++%2?'zeb':undefined),o={bd:G,fill:fl};(pr[p.grp]??=[]).push(r);(rr[p.rol]??=[]).push(r);capT+=p.cap;usedT+=used;dispT+=p.cap-used;t.clients.forEach((c,i)=>colTot[i]+=p.as[c]||0);
-   RP([C(p.n,p.n===t.g?'b':'def',o),C(ROLE_ABBR[p.rol],'def',o),C(r2(p.cap),'n',o),...t.clients.map(c=>p.as[c]>.005?C(r2(p.as[c]),'n',o):C('','def',o)),nc?F(`SUM(D${r}:${last}${r})`,used,'nb',o):C(0,'nb',o),F(`C${r}-${cons}${r}`,p.cap-used,'negb',o)])}
+   RP([C(p.n,p.n===t.g?'b':'def',o),C(ROLE_ABBR[p.rol],'def',o),C(r2(p.cap),'n',o),...t.clients.map(c=>p.as[c]>.005?C(r2(p.as[c]),'n',o):C('','def',o)),nc?F(`SUM(D${r}:${last}${r})`,used,'nb',o):C(0,'nb',o),F(`C${r}-${cons}${r}`,p.cap-used,'negb',p.cap-used>.5?{bd:GV,fill:'verdet'}:o)])}
   for(const g of GRPS)if(t.falt[g]){const r=R(),used=Object.values(t.falt[g]).reduce((a,b)=>a+b,0),o={bd:RS,fill:'rosat'};(fr[g]??=[]).push(r);usedT+=used;t.clients.forEach((c,i)=>colTot[i]+=t.falt[g][c]||0);
    RP([C('SIN CUBRIR','b',o),C(GNOM[g].split(' (')[0],'b',o),C('','def',o),...t.clients.map(c=>t.falt[g][c]>.005?C(r2(t.falt[g][c]),'nb',o):C('','def',o)),F(`SUM(D${r}:${last}${r})`,used,'nb',o),C('','def',o)])}
   const lr=R()-1,TB={bd:{t:'medium',b:'medium'}};
