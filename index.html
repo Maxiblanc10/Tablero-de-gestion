@@ -417,8 +417,8 @@ function errores(){
   if(f.mon==='USD'&&f.ars&&(!f.fx||f.fx===1))add('Facturación','Factura en dólares sin tipo de cambio',f.cli,id,M(f.ars),'Cargar el tipo de cambio de la factura',r);
   if(f.fecha&&!f.fecha.startsWith(D.mes))add('Facturación','Factura con fecha de otro mes',f.cli,id+' · '+f.fecha.split('-').reverse().join('/'),M(f.ars),'Revisar la fecha de la factura',r)});
  D.facturas.forEach(f=>{if(f.num&&cn[f.num]>1&&cn[f.num]!==-1){add('Facturación','Número de factura repetido',f.cli,f.num,M(f.ars),'Revisar si la factura está duplicada',respF(f));cn[f.num]=-1}});
- const gc={};D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección')(gc[f.cli]??=new Set()).add(f.ger)});
- for(const c in gc)if(gc[c].size>1)add('Facturación','Cliente asignado a más de un gerente',c,'Sus facturas figuran con: '+[...gc[c]].map(glab).join(' y '),'','Definir un único gerente para el cliente, o confirmar que cada proyecto corresponde a un gerente distinto',[...gc[c]].map(glab).join(' / '));
+ const gc={};D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&f.proy!=='(sin proyecto)')((gc[f.cli+'§'+f.proy]??={cli:f.cli,proy:f.proy,g:new Set()}).g).add(f.ger)});
+ Object.values(gc).forEach(x=>{if(x.g.size>1)add('Facturación','Proyecto asignado a más de un gerente',x.cli,x.proy+' · figura con: '+[...x.g].map(glab).join(' y '),'','Dejar un único gerente para el proyecto',[...x.g].map(glab).join(' / '))});
  (D.plan_sin||[]).forEach(x=>{if(!okc(x.cli))return;
   if(x.tipo==='turno')add('Planificación','Turno sin persona asignada',x.cli,x.p,H(x.h)+' h','Asignar una persona al turno en Planeación, o borrarlo',glab(own[x.cli]));
   else add('Planificación','Horas planificadas sin proyecto',x.cli,x.n,H(x.h)+' h','Asignar un proyecto a esas horas en Planeación',glab((R[x.n]||{}).ger))});
