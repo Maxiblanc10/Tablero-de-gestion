@@ -411,11 +411,12 @@ function proyXlsx(TM){const rows=proyRows(TM);
 //PROY-END
 const GN={'Digital':'Digital (Julián Iturrería, Alejandra Sotelo, Fernando Rial, Tobias Ini)'};
 function aplicaFee(){D.facturas=$('#fee').checked?D.todas.filter(f=>f.fee):D.todas;D.totals={ars:D.facturas.reduce((a,f)=>a+f.ars,0)}}
-async function loadMonth(id){try{const d=await (await fetch(`datos/${id}.json`)).json();d.gn=GN;d.todas=d.facturas;D=d;aplicaFee();init()}catch(e){$('#main').innerHTML='<div class="alert bad">No se pudieron cargar los datos de '+id+'.</div>'}}
-(async()=>{try{const IX=await (await fetch('datos/indice.json')).json();ACT=IX.actualizado;const ix=IX.meses.sort((a,b)=>b.id.localeCompare(a.id));
+async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function loadMonth(id){try{const d=await getJSON(`datos/${id}.json`);d.gn=GN;d.todas=d.facturas;D=d;aplicaFee();init()}catch(e){$('#main').innerHTML='<div class="alert bad">No se pudieron cargar los datos de '+id+' ('+esc(e.message)+'). <button class="btn" onclick="location.reload()">Reintentar</button></div>'}}
+(async()=>{try{const IX=await getJSON('datos/indice.json');ACT=IX.actualizado;const ix=IX.meses.sort((a,b)=>b.id.localeCompare(a.id));
  const t=new Date(),cur=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;const def=ix.find(m=>m.id===cur)||ix[0];
  const s=$('#msel');s.innerHTML=ix.map(m=>`<option value="${m.id}">${m.nombre}</option>`).join('');s.value=def.id;s.onchange=()=>loadMonth(s.value);$('#fee').onchange=()=>{aplicaFee();init()};loadMonth(def.id)}
- catch(e){$('#main').innerHTML='<div class="alert bad">No se pudo cargar la lista de meses.</div>'}})();
+ catch(e){$('#main').innerHTML='<div class="alert bad">No se pudo cargar la lista de meses ('+esc(e.message)+'). <button class="btn" onclick="location.reload()">Reintentar</button></div>'}})();
 </script>
 </body>
 </html>
