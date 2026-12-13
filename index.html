@@ -413,12 +413,14 @@ function errores(){
   if(f.num)cn[f.num]=(cn[f.num]||0)+1;
   if(f.proy==='(sin proyecto)')add('Facturación','Factura sin proyecto',f.cli,id,M(f.ars),'Asociar la factura a un proyecto de Odoo; sin proyecto no se pueden repartir las horas por perfil',r);
   if(!f.ars&&hs(f.h)>=.5)add('Facturación','Factura con horas pero con importe $ 0',f.cli,id+' · '+f.proy,H(hs(f.h))+' h','Revisar el importe de la factura o las horas cargadas en el proyecto',r);
+  if(f.ger==='SIN ASIGNAR')add('Facturación','Factura cuyo responsable no tiene gerente',f.cli,id+' · '+f.proy+' · responsable en Odoo: '+(f.resp||'—'),M(f.ars),'Asignar un gerente a ese responsable (o cambiar el responsable de la factura)','');
   if(f.ger==='Dirección')add('Facturación','Factura sin gerente asignado',f.cli,id+' · '+f.proy,M(f.ars),'Asignar un gerente a la cuenta del cliente (hoy queda en Dirección)',r);
   if(f.mon==='USD'&&f.ars&&(!f.fx||f.fx===1))add('Facturación','Factura en dólares sin tipo de cambio',f.cli,id,M(f.ars),'Cargar el tipo de cambio de la factura',r);
   if(f.fecha&&!f.fecha.startsWith(D.mes))add('Facturación','Factura con fecha de otro mes',f.cli,id+' · '+f.fecha.split('-').reverse().join('/'),M(f.ars),'Revisar la fecha de la factura',r)});
  D.facturas.forEach(f=>{if(f.num&&cn[f.num]>1&&cn[f.num]!==-1){add('Facturación','Número de factura repetido',f.cli,f.num,M(f.ars),'Revisar si la factura está duplicada',respF(f));cn[f.num]=-1}});
- const gc={};D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&f.proy!=='(sin proyecto)')((gc[f.cli+'§'+f.proy]??={cli:f.cli,proy:f.proy,g:new Set()}).g).add(f.ger)});
- Object.values(gc).forEach(x=>{if(x.g.size>1)add('Facturación','Proyecto asignado a más de un gerente',x.cli,x.proy+' · figura con: '+[...x.g].map(glab).join(' y '),'','Dejar un único gerente para el proyecto',[...x.g].map(glab).join(' / '))});
+ const gc={},pk=f=>{const m=(f.proy||'').match(/S\d{5}/);return m?m[0]:f.cli+'§'+f.proy};
+ D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&f.ger!=='SIN ASIGNAR'&&f.proy!=='(sin proyecto)')((gc[pk(f)]??={cli:f.cli,proy:f.proy,g:new Set()}).g).add(f.ger)});
+ Object.values(gc).forEach(x=>{if(x.g.size>1)add('Facturación','Proyecto con más de un gerente',x.cli,x.proy+' · figura con: '+[...x.g].map(glab).join(' y '),'','Cada proyecto tiene un solo gerente: dejar uno en Odoo',[...x.g].map(glab).join(' / '))});
  (D.plan_sin||[]).forEach(x=>{if(!okc(x.cli))return;
   if(x.tipo==='turno')add('Planificación','Turno sin persona asignada',x.cli,x.p,H(x.h)+' h','Asignar una persona al turno en Planeación, o borrarlo',glab(own[x.cli]));
   else add('Planificación','Horas planificadas sin proyecto',x.cli,x.n,H(x.h)+' h','Asignar un proyecto a esas horas en Planeación',glab((R[x.n]||{}).ger))});
