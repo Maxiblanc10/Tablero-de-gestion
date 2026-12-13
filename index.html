@@ -54,10 +54,19 @@ nav button[aria-selected=true]{background:var(--accent);color:#fff}nav button:ho
 main{padding:20px 24px 40px;max-width:1280px;margin:0 auto}
 </style>
 <div id="upd" class="upd"></div>
+<dialog id="glos"><div class="gh"><b>Glosario</b><button type="button" class="gx" aria-label="Cerrar">×</button></div><ul>
+<li><b>Horas facturables:</b> son todas las horas totales que tiene BW para vender, sin contar vacaciones y los días off.</li>
+<li><b>Horas disponibles:</b> son todas las horas totales que tiene BW para vender, descontando las vacaciones y los días off.</li>
+<li><b>Horas vendidas:</b> son todas las horas vendidas en el mes que tiene BW, incluye las facturas hechas y las facturas borrador. El dato se saca del módulo de facturación.</li>
+<li><b>Horas planificadas:</b> son todas las horas que fueron planificadas.</li>
+<li><b>Horas ejecutadas:</b> son todas las horas que cada uno de los miembros de BW cargó cada vez que hacía una tarea (diseño, copy, plan) y lo cargó en Odoo.</li>
+</ul></dialog>
+<script>(function(){var d=document.getElementById('glos'),b=document.getElementById('glosBtn');b.onclick=function(){d.showModal?d.showModal():d.setAttribute('open','')};d.querySelector('.gx').onclick=function(){d.close?d.close():d.removeAttribute('open')};d.addEventListener('click',function(e){if(e.target===d)d.close()})})()</script>
 <header>
  <div class="top">
   <div><h1>BW Comunicación Interna · Tablero de horas</h1><div class="sub" id="sub"></div></div>
   <label class="msel">Mes <select id="msel"></select></label>
+  <button type="button" id="glosBtn" class="btn gbtn" aria-haspopup="dialog">📖 Glosario</button>
   <label class="msel fee"><input type="checkbox" id="fee" role="switch"><span class="sw"></span><span>Solo fee</span></label>
   <div class="month"><div class="mlab"><b id="mtit"></b><span id="mpct"></span></div><div class="mbar"><i id="mfill"></i></div><div class="mlab"><span id="mfrom"></span><span id="mto"></span></div></div>
  </div>
@@ -81,6 +90,10 @@ tr.tot td{font-weight:650;border-top:1px solid var(--line)}tbody tr:hover{backgr
 .bars .nm{font-weight:600}.bset{display:grid;gap:3px}.subrows{grid-column:1/-1;display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center;padding:8px 0 4px 14px;border-left:3px solid var(--c5);margin-left:4px}.subrows[hidden]{display:none}.tg{margin-top:4px;background:none;border:1px solid var(--bd,#c4c9d1);border-radius:999px;font-size:11px;padding:2px 9px;cursor:pointer;color:var(--tx2)}.tg i{font-style:normal}.brow{display:grid;grid-template-columns:78px 1fr 54px;gap:8px;align-items:center;font-size:11.5px;color:var(--tx2)}
 .btrack{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}.btrack i{display:block;height:100%;border-radius:0 4px 4px 0}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin:6px 0 10px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.gbtn{align-self:center}
+#glos{border:0;border-radius:12px;padding:0;max-width:560px;width:92vw;background:var(--s1);color:var(--tx);box-shadow:0 12px 40px rgba(0,6,108,.35)}#glos::backdrop{background:rgba(0,6,108,.45)}
+#glos .gh{display:flex;justify-content:space-between;align-items:center;background:#00066C;color:#fff;padding:12px 18px;border-radius:12px 12px 0 0}#glos .gh b{font-size:16px}#glos .gx{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+#glos ul{margin:0;padding:16px 20px 20px 36px;line-height:1.5;font-size:14px}#glos li{margin:0 0 10px}#glos li b{color:var(--accent)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}select,input{font:inherit;background:var(--s1);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .alerts{display:grid;gap:6px}.alert{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;font-size:13px}
 .alert.bad{background:var(--badbg)}.alert.warn{background:var(--warnbg)}.alert.ok{background:var(--okbg)}
