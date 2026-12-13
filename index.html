@@ -137,7 +137,7 @@ function model(){
  return{roles,T,ars}}
 function init(){
  AV=avance();const [y,m]=D.mes.split('-');
- $('#sub').textContent=`${D.mesNombre} · ${AV.closed?'mes cerrado':'mes en curso'} · Tipo de cambio al ${D.tc.fecha.split('-').reverse().join('/')}: dólar blue $ ${nf.format(D.tc.blue)}${$('#fee').checked?' · Mostrando solo clientes fee':''}`;
+ $('#sub').textContent=`${D.mesNombre} · ${AV.closed?'mes cerrado':'mes en curso'} · Tipo de cambio al ${D.tc.fecha.split('-').reverse().join('/')}: dólar blue $ ${nf.format(D.tc.blue)}`;
  $('#upd').textContent=ACT?'Última actualización de datos: '+ACT.split('-').reverse().join('/'):'';
  $('#mtit').textContent=`Avance del mes · ${AV.total} días hábiles`;$('#mpct').textContent=`${AV.done} de ${AV.total} días · ${P(AV.pct)}`;
  $('#mfill').style.width=AV.pct*100+'%';const fd=x=>x.split('-').reverse().slice(0,2).join('/');$('#mfrom').textContent=fd(AV.first);$('#mto').textContent=(AV.hol.length?'Sin sáb., dom. ni feriados/no laborables ('+AV.hol.map(fd).join(', ')+') · ':'Sin sábados ni domingos · ')+fd(AV.last)+(AV.odoo?' · según calendario de Odoo':'');
