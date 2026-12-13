@@ -54,14 +54,16 @@ nav button[aria-selected=true]{background:var(--accent);color:#fff}nav button:ho
 main{padding:20px 24px 40px;max-width:1280px;margin:0 auto}
 </style>
 <div id="upd" class="upd"></div>
-<dialog id="glos"><div class="gh"><b>Glosario</b><button type="button" class="gx" aria-label="Cerrar">×</button></div><ul>
+<div id="glos" role="dialog" aria-modal="true" aria-label="Glosario"><div class="gbox"><div class="gh"><b>Glosario</b><button type="button" class="gx" aria-label="Cerrar">×</button></div><ul>
 <li><b>Horas facturables:</b> son todas las horas totales que tiene BW para vender, sin contar vacaciones y los días off.</li>
 <li><b>Horas disponibles:</b> son todas las horas totales que tiene BW para vender, descontando las vacaciones y los días off.</li>
 <li><b>Horas vendidas:</b> son todas las horas vendidas en el mes que tiene BW, incluye las facturas hechas y las facturas borrador. El dato se saca del módulo de facturación.</li>
 <li><b>Horas planificadas:</b> son todas las horas que fueron planificadas.</li>
 <li><b>Horas ejecutadas:</b> son todas las horas que cada uno de los miembros de BW cargó cada vez que hacía una tarea (diseño, copy, plan) y lo cargó en Odoo.</li>
-</ul></dialog>
-<script>(function(){var d=document.getElementById('glos'),b=document.getElementById('glosBtn');b.onclick=function(){d.showModal?d.showModal():d.setAttribute('open','')};d.querySelector('.gx').onclick=function(){d.close?d.close():d.removeAttribute('open')};d.addEventListener('click',function(e){if(e.target===d)d.close()})})()</script>
+</ul></div></div>
+<script>(function(){function g(){return document.getElementById('glos')}function open(){g().classList.add('on')}function close(){g().classList.remove('on')}
+document.addEventListener('click',function(e){var t=e.target;if(t.closest&&t.closest('#glosBtn')){open();return}if(t.closest&&t.closest('#glos .gx')){close();return}if(t.id==='glos')close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()})})()</script>
 <header>
  <div class="top">
   <div><h1>BW Comunicación Interna · Tablero de horas</h1><div class="sub" id="sub"></div></div>
@@ -91,7 +93,8 @@ tr.tot td{font-weight:650;border-top:1px solid var(--line)}tbody tr:hover{backgr
 .btrack{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}.btrack i{display:block;height:100%;border-radius:0 4px 4px 0}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin:6px 0 10px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
 .gbtn,.gbtn:hover,.gbtn:focus,.gbtn:active{align-self:center;background:#FF4CAA!important;color:#fff!important;filter:none!important;font-size:14px;font-weight:650;padding:8px 14px;border-radius:8px}.gbtn:hover{box-shadow:0 0 0 3px rgba(255,76,170,.3)}
-#glos{border:0;border-radius:12px;padding:0;max-width:560px;width:92vw;background:var(--s1);color:var(--tx);box-shadow:0 12px 40px rgba(0,6,108,.35)}#glos::backdrop{background:rgba(0,6,108,.45)}
+#glos{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,6,108,.45);align-items:center;justify-content:center}#glos.on{display:flex}
+#glos .gbox{max-width:560px;width:92vw;max-height:88vh;overflow:auto;border-radius:12px;background:var(--s1);color:var(--tx);box-shadow:0 12px 40px rgba(0,6,108,.35)}
 #glos .gh{display:flex;justify-content:space-between;align-items:center;background:#00066C;color:#fff;padding:12px 18px;border-radius:12px 12px 0 0}#glos .gh b{font-size:16px}#glos .gx{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer}
 #glos ul{margin:0;padding:16px 20px 20px 36px;line-height:1.5;font-size:14px}#glos li{margin:0 0 10px}#glos li b{color:var(--accent)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}select,input{font:inherit;background:var(--s1);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
