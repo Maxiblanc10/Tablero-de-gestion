@@ -250,7 +250,7 @@ const GLAB={'Consultoría':'CONSULTORÍA','Diseño gráfico':'DISEÑO GRÁFICO',
 const GNOM={'Consultoría':'Consultoría (gestión + estratégico)','Diseño gráfico':'Diseño gráfico','Editor de video':'Editor de video','Consultor IT':'Consultor IT'};
 const FQ=()=>$('#fee').checked;let AMPL=true;
 const r2=v=>Math.round(v*100)/100;
-function shortCli(s){s=s.replace(/^S\.A\.\s+/i,'');for(let i=0;i<2;i++)s=s.replace(/,?\s*(S\.A\.S\.?|S\.A\.P\.I\.?\s*de C\.V\.?|S\.A\.\s*de C\.V\.?|S\.\s*de R\.L\.\s*de C\.V\.?|SOCIEDAD ANONIMA|SOCIEDAD LIMITADA|S\.A\.|SA|INC)\s*$/i,'');return s.trim()}
+function shortCli(s){s=s.split('§§')[0];s=s.replace(/^S\.A\.\s+/i,'');for(let i=0;i<2;i++)s=s.replace(/,?\s*(S\.A\.S\.?|S\.A\.P\.I\.?\s*de C\.V\.?|S\.A\.\s*de C\.V\.?|S\.\s*de R\.L\.\s*de C\.V\.?|SOCIEDAD ANONIMA|SOCIEDAD LIMITADA|S\.A\.|SA|INC)\s*$/i,'');return s.trim()}
 // Equipo Digital: bots → Fernando Rial, clientes de Humand → Tobías Ini, el resto (Workvivo/CSM) → Julián Iturrería
 const digOwner=f=>/humand/i.test(f.cli)?'Tobias Ini':/bot/i.test(f.proy)?'Fernando Rial':'Julián Iturrería';
 // Asignación sugerida de horas vendidas a personas (estimación)
@@ -258,19 +258,24 @@ function proyeccion(){
  const eps=.01,teams={},PLAN=D.plan||[];const mk=g=>teams[g]??={g,people:[],dem:{},falt:{},cli:{}};
  D.recursos.forEach(p=>mk(p.ger).people.push({n:p.n,rol:p.rol,grp:GRP(p.rol),cap:p.disp,rem:p.disp,as:{},ex:{}}));
  const owner={};D.todas.forEach(f=>{if(f.ger!=='Dirección'&&!owner[f.cli])owner[f.cli]=f.ger});
- D.facturas.forEach(f=>{let g=f.ger;if(g==='Dirección'&&owner[f.cli]&&teams[owner[f.cli]])g=owner[f.cli];const t=mk(g);
+ const pcode=s=>{const m=/S\d{5}/.exec(s||'');return m?m[0]:''},tgOf=f=>{let g=f.ger;if(g==='Dirección'&&owner[f.cli]&&teams[owner[f.cli]])g=owner[f.cli];return g};
+ // Cliente con proyectos de distintos gerentes: cada equipo ve solo lo de sus proyectos (la clave lleva el equipo)
+ const cliTeams={},projTeam={};D.facturas.forEach(f=>{const g=tgOf(f);(cliTeams[f.cli]??=new Set()).add(g);const c=pcode(f.proy);if(c)projTeam[c]=g});
+ const multi=c=>cliTeams[c]&&cliTeams[c].size>1,ck=(c,g)=>multi(c)?c+'§§'+g:c;
+ D.facturas.forEach(f=>{let g=tgOf(f);const t=mk(g);
   for(const k in f.h){const v=f.h[k];if(!v)continue;let grp=GRP(k),sub=k;
    if(k==='Consultor IT'&&!t.people.some(p=>p.grp==='Consultor IT')){grp='Consultoría';sub='Consultor de gestión'}
-   const pf=t.g==='Digital'?digOwner(f):'',kk=sub+'§'+pf,d=(t.dem[grp]??={})[f.cli]??={};d[kk]=(d[kk]||0)+v;t.cli[f.cli]=(t.cli[f.cli]||0)+v}});
+   const pf=t.g==='Digital'?digOwner(f):'',kk=sub+'§'+pf,C0=ck(f.cli,t.g),d=(t.dem[grp]??={})[C0]??={};d[kk]=(d[kk]||0)+v;t.cli[C0]=(t.cli[C0]||0)+v}});
  const out=Object.values(teams).filter(t=>t.people.length||Object.keys(t.cli).length);
  // Solo planificación real de Odoo: cada persona figura con las horas que tiene planificadas en cada cliente
  const pers={};out.forEach(t=>{t.rest=JSON.parse(JSON.stringify(t.dem));t.ext={};t.people.forEach(p=>{pers[p.n]=p;p.home=t.g})});
+ const lineCli=l=>{if(!multi(l.cli))return l.cli;const g=projTeam[pcode(l.p)];if(g&&cliTeams[l.cli].has(g))return ck(l.cli,g);const h=pers[l.n]&&pers[l.n].home;if(h&&cliTeams[l.cli].has(h))return ck(l.cli,h);let b='',m=-1;for(const t of out){const k=ck(l.cli,t.g);if((t.cli[k]||0)>m){m=t.cli[k]||0;b=k}}return b};
  const feeCli=new Set(D.todas.filter(f=>f.fee).map(f=>f.cli));
  const take=(p,c,h)=>{for(const t of out){const it=t.rest[p.grp]&&t.rest[p.grp][c];if(!it)continue;
    for(const k of Object.keys(it).sort((a,b)=>b.startsWith(p.rol+'§')-a.startsWith(p.rol+'§'))){if(h<=eps)break;const x=Math.min(h,it[k]);it[k]-=x;h-=x}}};
  for(const l of PLAN){const p=pers[l.n];if(!p||!l.cli)continue;if(FQ()&&!feeCli.has(l.cli))continue;
-  p.as[l.cli]=(p.as[l.cli]||0)+l.h;take(p,l.cli,l.h)}
- for(const l of (D.ejec||[])){const p=pers[l.n];if(!p||!l.cli)continue;if(FQ()&&!feeCli.has(l.cli))continue;p.ex[l.cli]=(p.ex[l.cli]||0)+l.h}
+  const c=lineCli(l);p.as[c]=(p.as[c]||0)+l.h;take(p,c,l.h)}
+ for(const l of (D.ejec||[])){const p=pers[l.n];if(!p||!l.cli)continue;if(FQ()&&!feeCli.has(l.cli))continue;const c=lineCli(l);p.ex[c]=(p.ex[c]||0)+l.h}
  // Quien cargó horas en un cliente sin estar planificado ahí también cubre la venta (aunque sea de otro equipo)
  for(const p of Object.values(pers))for(const c in p.ex)if(!((p.as[c]||0)>eps)&&p.ex[c]>eps)take(p,c,p.ex[c]);
  // Venta asignada (estimación): a quien más horas tiene planificadas en ese cliente y rol; lo que no alcanza queda sin cubrir
@@ -304,7 +309,7 @@ const dif=(v,pers)=>`<span class="${v<-0.5?'neg':v>0.5?'pos':''}">${v>0?'+':''}$
 function sumTable(rows,id){return `<table class="stbl"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th>Perfil</th><th>Disponibles</th><th>Vendidas</th><th>Diferencia</th><th>Ejecutadas</th><th title="Disponibles menos ejecutadas">Dif. ejec.</th></tr></thead><tbody>${rows.map((e,i)=>{const sid=id+'-'+i;
   return `<tr><td>${e.grp==='Consultoría'&&e.subs.length>1?`<button class="tg" data-tg="${esc(sid)}" aria-expanded="false"><i>▸</i> ${GNOM[e.grp]}</button>`:GNOM[e.grp]}</td><td>${H(e.disp)}</td><td>${H(e.vend)}</td><td>${dif(e.dif)}</td><td>${H(e.ejec)}</td><td>${dif(e.difE)}</td></tr>`+
   (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="6"><table><colgroup><col><col><col><col><col><col></colgroup><tbody>${e.subs.map(x=>`<tr><td>${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td><td>${H(x.ejec)}</td><td>${dif(x.difE)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
-function teamCard(t,i){const nc=t.clients.length,TW=190+120+86+nc*174+3*66;const X=c=>t.ext[c]&&!t.cli[c]?' pre':'',hd=t.clients.map(c=>`<th colspan="3" class="cl cr${X(c)}" title="${esc(c)}">${esc(shortCli(c))}</th>`).join(''),hd2=t.clients.map(c=>`<th class="cl${X(c)}">Venta</th><th class="${X(c).trim()}">Plan.</th><th class="cr${X(c)}">Ejec.</th>`).join('');
+function teamCard(t,i){const nc=t.clients.length,TW=190+120+86+nc*174+3*66;const X=c=>t.ext[c]&&!t.cli[c]?' pre':'',hd=t.clients.map(c=>`<th colspan="3" class="cl cr${X(c)}" title="${esc(c.split('§§')[0])}">${esc(shortCli(c))}</th>`).join(''),hd2=t.clients.map(c=>`<th class="cl${X(c)}">Venta</th><th class="${X(c).trim()}">Plan.</th><th class="cr${X(c)}">Ejec.</th>`).join('');
  const cell=v=>v>.005?H(v):'';
  const sm=o=>Object.values(o).reduce((a,b)=>a+b,0);
  const prow=t.people.map(p=>{const used=sm(p.as),S=m=>t.clients.reduce((a,c)=>a+(m[c]||0),0),sv=S(p.vt),sp=S(p.as),se=S(p.ex),K=v=>p.cap-v>.5?' libre':p.cap-v<-.5?' sobre':'';const hasX=t.clients.some(c=>X(c)&&((p.as[c]||0)>.005||(p.ex[c]||0)>.005));return `<tr${p.n===t.g?' class="mgr"':''}><td${hasX?' class="pre"':''}>${p.n===t.g?'<b>'+esc(p.n)+'</b>':esc(p.n)}</td><td>${ROLE_ABBR[p.rol]}</td><td><b>${H(p.cap)}</b></td>${t.clients.map(c=>{const y=X(c)?' pre':'';return `<td class="vn cl${y&&(p.vt[c]||0)>.005?y:''}">${cell(p.vt[c]||0)}</td><td class="pl ${y&&(p.as[c]||0)>.005?'pre':''}">${cell(p.as[c]||0)}</td><td class="ej cr${y&&(p.ex[c]||0)>.005?y:''}">${cell(p.ex[c]||0)}</td>`}).join('')}<td class="vn cl${K(sv)}"><b>${H(sv)}</b></td><td class="pl${K(sp)}"><b>${H(sp)}</b></td><td class="ej cr${K(se)}"><b>${H(se)}</b></td></tr>`}).join('');
