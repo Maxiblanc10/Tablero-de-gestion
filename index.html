@@ -31,11 +31,11 @@
 .pxt .cl{border-left:2px solid #00066C!important}.pxt .cr{border-right:2px solid #00066C!important}
 .pxt thead tr:nth-child(2) th{min-width:46px}.pxt td:first-child,.pxt th:first-child{position:sticky;left:0;z-index:2}.pxt tr.mgr td:first-child,.pxt tr.falt td:first-child,.pxt tr.cov td:first-child{z-index:2}
 .pxl td{text-align:left!important}.pxl td.n{text-align:right!important}
-.px-sum{margin:14px 12px 14px;max-width:520px;background:#fff;border:2px solid #00066C;border-radius:8px;overflow:hidden;color:#00066C;font:13px Arial,sans-serif}
-.px-sum table{width:100%;border-collapse:collapse}.px-sum th{background:#00066C;color:#fff;padding:8px 12px;text-align:right;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.px-sum th:first-child,.px-sum td:first-child{text-align:left}
-.px-sum td{padding:8px 12px;text-align:right;border:0;border-top:1px solid #dfe3f0;background:#fff!important;color:#00066C!important;font-weight:700}.px-sum td table td{font-weight:400;background:#F3F6FC!important;border-top:1px dashed #dfe3f0}.px-sum tr.subr>td{padding:0;border-top:0}
+.px-sum{margin:14px 12px 14px;max-width:780px;background:#fff;border:2px solid #00066C;border-radius:8px;overflow:hidden;color:#00066C;font:13px Arial,sans-serif}
+.px-sum table{width:100%;border-collapse:collapse;table-layout:fixed}.px-sum col:first-child{width:200px}.px-sum td:first-child,.px-sum td:first-child .tg{white-space:nowrap}.px-sum td{white-space:nowrap}.px-sum th{background:#00066C;color:#fff;padding:8px 12px;text-align:right;font-size:11px;letter-spacing:.05em;text-transform:uppercase}.px-sum th:first-child,.px-sum td:first-child{text-align:left}
+.px-sum td{padding:8px 12px;text-align:right;border:0;border-top:1px solid #dfe3f0;background:#fff!important;color:#00066C!important;font-weight:700}.px-sum td table td{font-weight:400;background:#F3F6FC!important;border-top:1px dashed #dfe3f0}.px-sum tr.subr>td{padding:0;border-top:0}.px-sum tr.subr td td{padding:6px 12px}.px-sum tr.subr td td:first-child{padding-left:22px}
 .px-sum .pos{color:#15803d!important}.px-sum .neg{color:#b42318!important}
-.px-sum .tg{background:none;border:0;font:inherit;font-weight:700;color:#00066C;cursor:pointer;padding:0;text-transform:uppercase}
+.px-sum .tg{background:none;border:0;font:inherit;font-weight:inherit;color:inherit;cursor:pointer;padding:0;text-transform:none;letter-spacing:inherit;text-align:left;display:inline}
 
 .ext{background:#FFF1CC!important;color:#00066C!important}
 .ext b{color:#00066C!important}
@@ -287,8 +287,8 @@ function proyeccion(){
   t.sum={};
   for(const grp of GRPS){const ppl=t.people.filter(p=>p.grp===grp);let vend=0;for(const c in t.dem[grp]||{})for(const s in t.dem[grp][c])vend+=t.dem[grp][c][s];
    const disp=ppl.reduce((a,p)=>a+p.cap,0);if(!ppl.length&&!vend)continue;
-   const e={grp,disp,vend,dif:disp-vend,pers:(disp-vend)/130,subs:[]};
-   if(grp==='Consultoría')for(const rol of['Consultor de gestión','Consultor estratégico']){let v=0;for(const c in t.dem[grp]||{})for(const kk in t.dem[grp][c])if(kk.startsWith(rol+'§'))v+=t.dem[grp][c][kk];const dd=ppl.filter(p=>p.rol===rol).reduce((a,p)=>a+p.cap,0);if(dd||v)e.subs.push({rol,disp:dd,vend:v,dif:dd-v,pers:(dd-v)/130})}
+   const exs=l=>l.reduce((a,p)=>a+Object.values(p.ex).reduce((x,y)=>x+y,0),0),ej=exs(ppl),e={grp,disp,vend,dif:disp-vend,ejec:ej,difE:disp-ej,pers:(disp-vend)/130,subs:[]};
+   if(grp==='Consultoría')for(const rol of['Consultor de gestión','Consultor estratégico']){let v=0;for(const c in t.dem[grp]||{})for(const kk in t.dem[grp][c])if(kk.startsWith(rol+'§'))v+=t.dem[grp][c][kk];const dd=ppl.filter(p=>p.rol===rol).reduce((a,p)=>a+p.cap,0);if(dd||v){const ee=exs(ppl.filter(p=>p.rol===rol));e.subs.push({rol,disp:dd,vend:v,dif:dd-v,ejec:ee,difE:dd-ee,pers:(dd-v)/130})}}
    t.sum[grp]=e}
   }
  // Equipo ampliado: personas de otros equipos que trabajaron (planificadas, ejecutadas o con venta asignada) para clientes de este equipo
@@ -298,12 +298,12 @@ function proyeccion(){
  const ORD=['Bárbara Barreiro','Martín Di Paolo','Laura Gelfi','Mariana Presta','Guadalupe Diaz','Emanuel Baratucci','Digital'],oi=g=>{const i=ORD.indexOf(g);return i<0?99:i};
  out.sort((a,b)=>oi(a.g)-oi(b.g)||a.g.localeCompare(b.g));
  return out}
-function proyTotales(TM){const T={};for(const t of TM)for(const grp in t.sum){const s=t.sum[grp],e=T[grp]??={grp,disp:0,vend:0,subs:{}};e.disp+=s.disp;e.vend+=s.vend;for(const x of s.subs){const y=e.subs[x.rol]??={rol:x.rol,disp:0,vend:0};y.disp+=x.disp;y.vend+=x.vend}}
- return GRPS.filter(g=>T[g]).map(g=>{const e=T[g];e.dif=e.disp-e.vend;e.pers=e.dif/130;e.subs=Object.values(e.subs).map(x=>({...x,dif:x.disp-x.vend,pers:(x.disp-x.vend)/130}));return e})}
+function proyTotales(TM){const T={};for(const t of TM)for(const grp in t.sum){const s=t.sum[grp],e=T[grp]??={grp,disp:0,vend:0,ejec:0,subs:{}};e.disp+=s.disp;e.vend+=s.vend;e.ejec+=s.ejec;for(const x of s.subs){const y=e.subs[x.rol]??={rol:x.rol,disp:0,vend:0,ejec:0};y.disp+=x.disp;y.vend+=x.vend;y.ejec+=x.ejec}}
+ return GRPS.filter(g=>T[g]).map(g=>{const e=T[g];e.dif=e.disp-e.vend;e.difE=e.disp-e.ejec;e.pers=e.dif/130;e.subs=Object.values(e.subs).map(x=>({...x,dif:x.disp-x.vend,difE:x.disp-x.ejec,pers:(x.disp-x.vend)/130}));return e})}
 const dif=(v,pers)=>`<span class="${v<-0.5?'neg':v>0.5?'pos':''}">${v>0?'+':''}${H(v)}</span>`;
-function sumTable(rows,id){return `<table class="stbl"><thead><tr><th>Perfil</th><th>Disponibles</th><th>Vendidas</th><th>Diferencia</th></tr></thead><tbody>${rows.map((e,i)=>{const sid=id+'-'+i;
-  return `<tr><td>${e.grp==='Consultoría'&&e.subs.length>1?`<button class="tg" data-tg="${esc(sid)}" aria-expanded="false"><i>▸</i> ${GNOM[e.grp]}</button>`:GNOM[e.grp]}</td><td>${H(e.disp)}</td><td>${H(e.vend)}</td><td>${dif(e.dif)}</td></tr>`+
-  (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="4"><table><tbody>${e.subs.map(x=>`<tr><td style="padding-left:22px">${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
+function sumTable(rows,id){return `<table class="stbl"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th>Perfil</th><th>Disponibles</th><th>Vendidas</th><th>Diferencia</th><th>Ejecutadas</th><th title="Disponibles menos ejecutadas">Dif. ejec.</th></tr></thead><tbody>${rows.map((e,i)=>{const sid=id+'-'+i;
+  return `<tr><td>${e.grp==='Consultoría'&&e.subs.length>1?`<button class="tg" data-tg="${esc(sid)}" aria-expanded="false"><i>▸</i> ${GNOM[e.grp]}</button>`:GNOM[e.grp]}</td><td>${H(e.disp)}</td><td>${H(e.vend)}</td><td>${dif(e.dif)}</td><td>${H(e.ejec)}</td><td>${dif(e.difE)}</td></tr>`+
+  (e.grp==='Consultoría'&&e.subs.length>1?`<tr data-sub="${esc(sid)}" hidden class="subr"><td colspan="6"><table><colgroup><col><col><col><col><col><col></colgroup><tbody>${e.subs.map(x=>`<tr><td>${ROLE_ABBR[x.rol]}</td><td>${H(x.disp)}</td><td>${H(x.vend)}</td><td>${dif(x.dif)}</td><td>${H(x.ejec)}</td><td>${dif(x.difE)}</td></tr>`).join('')}</tbody></table></td></tr>`:'')}).join('')}</tbody></table>`}
 function teamCard(t,i){const nc=t.clients.length,TW=190+120+86+nc*174+3*66;const X=c=>t.ext[c]&&!t.cli[c]?' pre':'',hd=t.clients.map(c=>`<th colspan="3" class="cl cr${X(c)}" title="${esc(c)}">${esc(shortCli(c))}</th>`).join(''),hd2=t.clients.map(c=>`<th class="cl${X(c)}">Venta</th><th class="${X(c).trim()}">Plan.</th><th class="cr${X(c)}">Ejec.</th>`).join('');
  const cell=v=>v>.005?H(v):'';
  const sm=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -335,7 +335,7 @@ function proyRows(TM){const rows=[],R=()=>rows.length+1,RP=(a,ht)=>{if(ht)a.ht=h
  rows.merges=[];RP([C('PROYECCIÓN','title')],34);
  RP([C(`${D.mesNombre} · ${FQ()?'solo clientes fee':'todos los trabajos (fee y no fee)'} · ${AMPL?'equipo ampliado':'equipo base'} · horas por equipo, persona y cliente`,'b')]);
  RP([C(`PLANIFICACIÓN REAL de Odoo (Planeación) por persona y cliente. Lo vendido (facturas del mes${FQ()?', solo clientes fee':', fee y no fee'}) y sin planificar figura en SIN CUBRIR. Cada cliente: VENTA (horas vendidas, asignadas por criterio a quien más planificado tiene), PLAN. (planificado en Odoo) y EJEC. (horas cargadas). TOTAL suma Venta, Plan. y Ejec. de cada persona: verde si queda por debajo de sus horas productivas, rojo si las supera. ${AMPL?'En violeta: horas que una persona del equipo dedica a un cliente de otro equipo (o sin venta este mes). En amarillo: personas INVITADAS de otros equipos que trabajaron para un cliente de este equipo; cubren su venta y suman en la columna de cada cliente, pero no en TOTAL ni en las horas productivas (ya cuentan en su equipo de origen).':'Equipo base: solo clientes del equipo y el trabajo de sus propios miembros (sin las horas dedicadas a clientes de otros equipos).'}`,'note')]);RP([]);
- const A={disp:{},vend:{},sd:{},sv:{}},push=(o,k,v)=>(o[k]??=[]).push(v);
+ const A={disp:{},vend:{},sd:{},sv:{},ej:{},se:{}},push=(o,k,v)=>(o[k]??=[]).push(v);
 for(const t of TM){const nc=t.clients.length,N2=3*nc,dsc=colL(3+N2),VC=i=>colL(3+3*i),PC=i=>colL(4+3*i),EC=i=>colL(5+3*i),sumP=r=>nc?t.clients.map((c,i)=>PC(i)+r).join('+'):'0',sumV=r=>nc?t.clients.map((c,i)=>VC(i)+r).join('+'):'0',sumE=r=>nc?t.clients.map((c,i)=>EC(i)+r).join('+'):'0',TC=[colL(3+N2),colL(4+N2),colL(5+N2)];
   const tA=rows.length;
   RP([C((t.g==='Digital'?'EQUIPO DIGITAL':'EQUIPO '+t.g.toUpperCase()),'band'),...Array.from({length:N2+5},()=>C('','band'))],24);
@@ -367,6 +367,10 @@ for(const t of TM){const nc=t.clients.length,N2=3*nc,dsc=colL(3+N2),VC=i=>colL(3
   for(const g of sm){const e=t.sum[g],r=R();push(A.vend,g,`C${r}`);gray.add(rows.length);
    RP([C('HS VENDIDAS '+GLAB[g],'b'),C(''),C(r2(e.vend),'nb'),F(`C${dr[g]}-C${r}`,e.dif,'negb')]);
    if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.sv,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.vend),'n'),F(`C${dr[s.rol]}-C${q}`,s.dif,'neg')])}}
+  RP([C(''),C(''),C(''),C('DIFERENCIA','dh')]);
+  for(const g of sm){const e=t.sum[g],r=R();push(A.ej,g,`C${r}`);gray.add(rows.length);
+   RP([C('HS EJECUTADAS '+GLAB[g],'b'),C(''),C(r2(e.ejec),'nb'),F(`C${dr[g]}-C${r}`,e.difE,'negb')]);
+   if(g==='Consultoría')for(const s of e.subs){const q=R();push(A.se,s.rol,`C${q}`);gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),C(r2(s.ejec),'n'),F(`C${dr[s.rol]}-C${q}`,s.difE,'neg')])}}
   box(b0,rows.length-1,gray);RP([]);RP([])}
  const tot=proyTotales(TM);RP([C('TOTALES · TODOS LOS EQUIPOS','bandr'),C('','bandr'),C('','bandr'),C('','bandr')],24);
  const td={},gray=new Set(),b0=rows.length;
@@ -375,6 +379,9 @@ for(const t of TM){const nc=t.clients.length,N2=3*nc,dsc=colL(3+N2),VC=i=>colL(3
  RP([C(''),C(''),C(''),C('DIFERENCIA','dh')]);
  for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS VENDIDAS '+GLAB[e.grp],'b'),C(''),F((A.vend[e.grp]||['0']).join('+'),e.vend,'nb'),F(`C${td[e.grp]}-C${r}`,e.dif,'negb')]);
   if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.sv[s.rol]||['0']).join('+'),s.vend,'n'),F(`C${td[s.rol]}-C${q}`,s.dif,'neg')])}}
+ RP([C(''),C(''),C(''),C('DIFERENCIA','dh')]);
+ for(const e of tot){const r=R();gray.add(rows.length);RP([C('HS EJECUTADAS '+GLAB[e.grp],'b'),C(''),F((A.ej[e.grp]||['0']).join('+'),e.ejec,'nb'),F(`C${td[e.grp]}-C${r}`,e.difE,'negb')]);
+  if(e.grp==='Consultoría')for(const s of e.subs){const q=R();gray.add(rows.length);RP([C('     de ellas: '+ROLE_ABBR[s.rol].toLowerCase()),C(''),F((A.se[s.rol]||['0']).join('+'),s.ejec,'n'),F(`C${td[s.rol]}-C${q}`,s.difE,'neg')])}}
  box(b0,rows.length-1,gray);
  return rows}
 function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
