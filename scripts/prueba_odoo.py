@@ -28,6 +28,10 @@ def leer(uid, modelo, metodo, args, kw=None):
 res = {"fecha": datetime.datetime.utcnow().isoformat() + "Z", "url": URL}
 try:
     res["version"] = rpc("common", "version", []).get("server_version")
+    try:
+        res["bases_disponibles"] = rpc("db", "list", [])
+    except Exception as e:
+        res["bases_disponibles"] = "no se puede listar: " + str(e)[:120]
     uid = rpc("common", "authenticate", [DB, USER, KEY, {}])
     if not uid:
         raise RuntimeError("Autenticacion rechazada: revisar ODOO_DB, ODOO_USER o la clave")
@@ -75,6 +79,9 @@ try:
                       "proyectos_activos": cuenta("project.project", [["active", "=", True]])}
 except Exception as e:
     res["error"] = str(e)[:300]
+    if "bases_disponibles" not in res:
+        try: res["bases_disponibles"] = rpc("db", "list", [])
+        except Exception as e2: res["bases_disponibles"] = "no se puede listar: " + str(e2)[:120]
 
 os.makedirs("datos", exist_ok=True)
 json.dump(res, open("datos/_prueba_odoo.json", "w"), ensure_ascii=False, indent=1)
