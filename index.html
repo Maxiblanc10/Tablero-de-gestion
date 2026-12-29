@@ -430,17 +430,17 @@ function errores(){
  const feeCli=new Set(D.todas.filter(f=>f.fee).map(f=>f.cli)),okc=c=>!FQ()||!c||feeCli.has(c);
  const respF=f=>f.ger==='Digital'?'Equipo digital':f.ger&&f.ger!=='Dirección'?f.ger:(f.resp&&f.resp!=='Indefinido'?fixN(f.resp):'');
  D.todas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&!own[f.cli])own[f.cli]=f.ger});
- const add=(a,p,cli,det,val,fix,r)=>E.push({a,p,cli:cli||'',det,val,fix,r:r||''});
+ const OU='https://bwcomunicacion.odoo.com/odoo/',add=(a,p,cli,det,val,fix,r,u)=>E.push({a,p,cli:cli||'',det,val,fix,r:r||'',u:u||''}),fu=f=>f&&f.id?OU+'account.move/'+f.id:'';
  const cn={};
  D.facturas.forEach(f=>{const id=f.num?f.num+' · '+(f.borrador?'borrador':'confirmada'):'Borrador sin número',r=respF(f);
   if(f.num)cn[f.num]=(cn[f.num]||0)+1;
-  if(f.proy==='(sin proyecto)')add('Facturación','Factura sin proyecto',f.cli,id,M(f.ars),'Asociar la factura a un proyecto de Odoo; sin proyecto no se pueden repartir las horas por perfil',r);
-  if(!f.ars&&hs(f.h)>=.5)add('Facturación','Factura con horas pero con importe $ 0',f.cli,id+' · '+f.proy,H(hs(f.h))+' h','Revisar el importe de la factura o las horas cargadas en el proyecto',r);
-  if(f.ger==='SIN ASIGNAR')add('Facturación','Factura cuyo responsable no tiene gerente',f.cli,id+' · '+f.proy+' · responsable en Odoo: '+(f.resp||'—'),M(f.ars),'Asignar un gerente a ese responsable (o cambiar el responsable de la factura)','');
-  if(f.ger==='Dirección')add('Facturación','Factura sin gerente asignado',f.cli,id+' · '+f.proy,M(f.ars),'Asignar un gerente a la cuenta del cliente (hoy queda en Dirección)',r);
-  if(f.mon==='USD'&&f.ars&&(!f.fx||f.fx===1))add('Facturación','Factura en dólares sin tipo de cambio',f.cli,id,M(f.ars),'Cargar el tipo de cambio de la factura',r);
-  if(f.fecha&&!f.fecha.startsWith(D.mes))add('Facturación','Factura con fecha de otro mes',f.cli,id+' · '+f.fecha.split('-').reverse().join('/'),M(f.ars),'Revisar la fecha de la factura',r)});
- D.facturas.forEach(f=>{if(f.num&&cn[f.num]>1&&cn[f.num]!==-1){add('Facturación','Número de factura repetido',f.cli,f.num,M(f.ars),'Revisar si la factura está duplicada',respF(f));cn[f.num]=-1}});
+  if(f.proy==='(sin proyecto)')add('Facturación','Factura sin proyecto',f.cli,id,M(f.ars),'Asociar la factura a un proyecto de Odoo; sin proyecto no se pueden repartir las horas por perfil',r,fu(f));
+  if(!f.ars&&hs(f.h)>=.5)add('Facturación','Factura con horas pero con importe $ 0',f.cli,id+' · '+f.proy,H(hs(f.h))+' h','Revisar el importe de la factura o las horas cargadas en el proyecto',r,fu(f));
+  if(f.ger==='SIN ASIGNAR')add('Facturación','Factura cuyo responsable no tiene gerente',f.cli,id+' · '+f.proy+' · responsable en Odoo: '+(f.resp||'—'),M(f.ars),'Asignar un gerente a ese responsable (o cambiar el responsable de la factura)','',fu(f));
+  if(f.ger==='Dirección')add('Facturación','Factura sin gerente asignado',f.cli,id+' · '+f.proy,M(f.ars),'Asignar un gerente a la cuenta del cliente (hoy queda en Dirección)',r,fu(f));
+  if(f.mon==='USD'&&f.ars&&(!f.fx||f.fx===1))add('Facturación','Factura en dólares sin tipo de cambio',f.cli,id,M(f.ars),'Cargar el tipo de cambio de la factura',r,fu(f));
+  if(f.fecha&&!f.fecha.startsWith(D.mes))add('Facturación','Factura con fecha de otro mes',f.cli,id+' · '+f.fecha.split('-').reverse().join('/'),M(f.ars),'Revisar la fecha de la factura',r,fu(f))});
+ D.facturas.forEach(f=>{if(f.num&&cn[f.num]>1&&cn[f.num]!==-1){add('Facturación','Número de factura repetido',f.cli,f.num,M(f.ars),'Revisar si la factura está duplicada',respF(f),fu(f));cn[f.num]=-1}});
  const gc={},pk=f=>{const m=(f.proy||'').match(/S\d{5}/);return m?m[0]:f.cli+'§'+f.proy};
  D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&f.ger!=='SIN ASIGNAR'&&f.proy!=='(sin proyecto)')((gc[pk(f)]??={cli:f.cli,proy:f.proy,g:new Set()}).g).add(f.ger)});
  Object.values(gc).forEach(x=>{if(x.g.size>1)add('Facturación','Proyecto con más de un gerente',x.cli,x.proy+' · figura con: '+[...x.g].map(glab).join(' y '),'','Cada proyecto tiene un solo gerente: dejar uno en Odoo',[...x.g].map(glab).join(' / '))});
@@ -462,7 +462,7 @@ VIEWS.errores=()=>{const E=errores(),rs=[...new Set(E.map(x=>x.r).filter(Boolean
  <div class="card wrap sticky" id="etab"></div>`};
 AFTER.errores=()=>{const E=errores(),f=()=>{const a=$('#ea').value,r=$('#er').value,q=$('#eq').value.toLowerCase();
  const L=E.filter(x=>(!a||x.a===a)&&(!r||(r==='__'?!x.r:x.r.split(' / ').includes(r)))&&(x.cli+' '+x.det+' '+x.p).toLowerCase().includes(q));
- $('#etab').innerHTML=L.length?`<table class="etbl"><thead><tr><th>Área</th><th>Qué pasa</th><th>Cliente</th><th>Detalle</th><th>Valor</th><th>Qué corregir</th><th>Responsable</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.a)}</td><td><b>${esc(x.p)}</b></td><td>${esc(x.cli?shortCli(x.cli):'')}</td><td style="white-space:normal;min-width:220px">${esc(x.det)}</td><td style="white-space:nowrap">${esc(x.val)}</td><td style="white-space:normal;min-width:260px">${esc(x.fix)}</td><td>${esc(x.r)}</td></tr>`).join('')}</tbody></table><div class="note" style="padding:0 12px 10px">${L.length} ${L.length===1?'error':'errores'}</div>`:'<div class="alert ok" style="margin:12px">No se encontraron errores con este filtro.</div>'};
+ $('#etab').innerHTML=L.length?`<table class="etbl"><thead><tr><th>Área</th><th>Qué pasa</th><th>Cliente</th><th>Detalle</th><th>Valor</th><th>Qué corregir</th><th>Responsable</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.a)}</td><td><b>${esc(x.p)}</b></td><td>${esc(x.cli?shortCli(x.cli):'')}</td><td style="white-space:normal;min-width:220px">${esc(x.det)}${x.u?` <a href="${x.u}" target="_blank" rel="noopener" title="Abrir la factura en Odoo">↗ Odoo</a>`:''}</td><td style="white-space:nowrap">${esc(x.val)}</td><td style="white-space:normal;min-width:260px">${esc(x.fix)}</td><td>${esc(x.r)}</td></tr>`).join('')}</tbody></table><div class="note" style="padding:0 12px 10px">${L.length} ${L.length===1?'error':'errores'}</div>`:'<div class="alert ok" style="margin:12px">No se encontraron errores con este filtro.</div>'};
  ['ea','er','eq'].forEach(i=>$('#'+i).oninput=f);f()};
 const GN={'Digital':'Equipo digital'};
 function aplicaFee(){D.facturas=$('#fee').checked?D.todas.filter(f=>f.fee):D.todas;D.totals={ars:D.facturas.reduce((a,f)=>a+f.ars,0)}}
