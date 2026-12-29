@@ -1,6 +1,7 @@
 {
- "fecha": "2026-12-29T19:18:07.046198Z",
+ "fecha": "2026-12-29T19:21:05.467618Z",
  "url": "https://bwcomunicacion.odoo.com",
  "version": "19.0+e",
+ "bases_disponibles": "no se puede listar: Access Denied",
  "error": "connection to server at \"192.168.1.1\", port 5432 failed: FATAL:  database \"bwcomunicacion\" does not exist\n"
 }
