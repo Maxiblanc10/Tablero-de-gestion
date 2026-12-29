@@ -1,7 +1,66 @@
 {
- "fecha": "2026-12-29T19:21:05.467618Z",
+ "fecha": "2026-12-29T19:32:56.600601Z",
  "url": "https://bwcomunicacion.odoo.com",
  "version": "19.0+e",
  "bases_disponibles": "no se puede listar: Access Denied",
- "error": "connection to server at \"192.168.1.1\", port 5432 failed: FATAL:  database \"bwcomunicacion\" does not exist\n"
+ "login": "ok",
+ "campos": {
+  "account.move": {
+   "invoice_date": "date",
+   "name": "char",
+   "state": "selection",
+   "move_type": "selection",
+   "partner_id": "many2one",
+   "invoice_user_id": "many2one",
+   "amount_total_signed": "monetary",
+   "invoice_line_ids": "one2many"
+  },
+  "account.move.line": {
+   "product_id": "many2one",
+   "quantity": "float",
+   "price_subtotal": "monetary",
+   "sale_line_ids": "many2many"
+  },
+  "project.project": {
+   "name": "char",
+   "partner_id": "many2one",
+   "user_id": "many2one",
+   "active": "boolean"
+  },
+  "planning.slot": {
+   "project_id": "many2one",
+   "employee_id": "many2one",
+   "allocated_hours": "float",
+   "start_datetime": "datetime",
+   "end_datetime": "datetime",
+   "role_id": "many2one"
+  },
+  "account.analytic.line": {
+   "project_id": "many2one",
+   "employee_id": "many2one",
+   "unit_amount": "float",
+   "date": "date"
+  },
+  "hr.employee": {
+   "name": "char",
+   "department_id": "many2one",
+   "parent_id": "many2one",
+   "job_id": "many2one",
+   "category_ids": "many2many",
+   "resource_calendar_id": "many2one"
+  }
+ },
+ "diciembre_2026": {
+  "facturas_cliente_no_canceladas": 81,
+  "facturas_en_borrador": 17,
+  "turnos_planeacion": 197,
+  "turnos_sin_persona": 18,
+  "horas_cargadas_registros": 1897,
+  "horas_cargadas_total": 4795.27,
+  "horas_en_proyecto_sin_cliente": 2474.25
+ },
+ "totales": {
+  "empleados_activos": 43,
+  "proyectos_activos": 278
+ }
 }
