@@ -424,11 +424,12 @@ function proyXlsx(TM){const rows=proyRows(TM);
 // ---- Solapa Errores: datos mal cargados o incongruentes en los Excel de Odoo ----
 const AREAS=['Facturación','Planificación','Registro de horas','Empleados'];
 const glab=g=>g==='Digital'?'Equipo digital':(g||'');
+const DIGP=['Tobias Ini','Fernando Rial','Julián Iturrería'],digO=(cli,proy)=>/humand/i.test((cli||'')+' '+(proy||''))?'Tobias Ini':/bot/i.test(proy||'')?'Fernando Rial':'Julián Iturrería',rg=(g,cli,proy,per)=>g!=='Digital'?glab(g):(per&&DIGP.includes(per)?per:digO(cli,proy));
 function errores(){
  const E=[],R={},own={},fixN=s=>(s||'').replace('Martin Di','Martín Di');
  D.recursos.forEach(p=>R[p.n]=p);
  const feeCli=new Set(D.todas.filter(f=>f.fee).map(f=>f.cli)),okc=c=>!FQ()||!c||feeCli.has(c);
- const respF=f=>f.ger==='Digital'?'Equipo digital':f.ger&&f.ger!=='Dirección'?f.ger:(f.resp&&f.resp!=='Indefinido'?fixN(f.resp):'');
+ const respF=f=>f.ger==='Digital'?digO(f.cli,f.proy):f.ger&&f.ger!=='Dirección'?f.ger:(f.resp&&f.resp!=='Indefinido'?fixN(f.resp):'');
  D.todas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&!own[f.cli])own[f.cli]=f.ger});
  const OU='https://bwcomunicacion.odoo.com/odoo/',add=(a,p,cli,det,val,fix,r,u)=>E.push({a,p,cli:cli||'',det,val,fix,r:r||'',u:u||''}),fu=f=>f&&f.id?OU+'account.move/'+f.id:'';
  const cn={};
@@ -445,15 +446,15 @@ function errores(){
  D.facturas.forEach(f=>{if(f.ger&&f.ger!=='Dirección'&&f.ger!=='SIN ASIGNAR'&&f.proy!=='(sin proyecto)')((gc[pk(f)]??={cli:f.cli,proy:f.proy,g:new Set()}).g).add(f.ger)});
  Object.values(gc).forEach(x=>{if(x.g.size>1)add('Facturación','Proyecto con más de un gerente',x.cli,x.proy+' · figura con: '+[...x.g].map(glab).join(' y '),'','Cada proyecto tiene un solo gerente: dejar uno en Odoo',[...x.g].map(glab).join(' / '))});
  (D.plan_sin||[]).forEach(x=>{if(!okc(x.cli))return;
-  if(x.tipo==='turno')add('Planificación','Turno sin persona asignada',x.cli,x.p,H(x.h)+' h','Asignar una persona al turno en Planeación, o borrarlo',glab(own[x.cli]));
-  else add('Planificación','Horas planificadas sin proyecto',x.cli,x.n,H(x.h)+' h','Asignar un proyecto a esas horas en Planeación',glab((R[x.n]||{}).ger))});
+  if(x.tipo==='turno')add('Planificación','Turno sin persona asignada',x.cli,x.p,H(x.h)+' h','Asignar una persona al turno en Planeación, o borrarlo',rg(own[x.cli],x.cli,x.p));
+  else add('Planificación','Horas planificadas sin proyecto',x.cli,x.n,H(x.h)+' h','Asignar un proyecto a esas horas en Planeación',rg((R[x.n]||{}).ger,x.cli,'',x.n))});
  const pj={},fc=new Set(D.todas.map(f=>f.cli));
   (D.plan||[]).forEach(l=>{if(!l.cli||!okc(l.cli)||fc.has(l.cli))return;const x=pj[l.cli]??={cli:l.cli,py:new Set(),h:0,pp:{}};x.py.add((l.p||'').replace(/\s+/g,' ').trim());x.h+=l.h;x.pp[l.n]=(x.pp[l.n]||0)+l.h});
   Object.values(pj).forEach(x=>{if(x.h<.5)return;const top=Object.entries(x.pp).sort((a,b)=>b[1]-a[1])[0][0],n=Object.keys(x.pp).length;
-   add('Facturación','Cliente con horas planificadas pero sin factura ni borrador en el mes',x.cli,[...x.py].join(' · ')+' · '+n+(n>1?' personas':' persona')+' planificadas',H(x.h)+' h','Crear la factura en borrador (copiando la del mes anterior) para que figure la venta; se confirma cuando el cliente apruebe',glab(own[x.cli]||(R[top]||{}).ger))});
+   add('Facturación','Cliente con horas planificadas pero sin factura ni borrador en el mes',x.cli,[...x.py].join(' · ')+' · '+n+(n>1?' personas':' persona')+' planificadas',H(x.h)+' h','Crear la factura en borrador (copiando la del mes anterior) para que figure la venta; se confirma cuando el cliente apruebe',rg(own[x.cli]||(R[top]||{}).ger,x.cli,[...x.py].join(' '),top))});
   D.recursos.forEach(p=>{if(p.fact>0&&p.plan>p.fact*1.2+.005||(!p.fact&&p.plan>.5))add('Planificación','Planificado más de 20% por encima de las horas facturables','',p.n+' · planificado '+H(p.plan)+' h, facturables '+H(p.fact)+' h ('+(p.fact?'+'+Math.round((p.plan/p.fact-1)*100)+'%':'sin facturables')+')','+'+H(p.plan-p.fact)+' h','Reasignar o reducir las horas planificadas en Planeación (el límite es 20% sobre las horas facturables)',glab(p.ger))});
  const ej={};(D.ejec||[]).forEach(l=>{if(l.cli||l.int||/^BW interno/i.test(l.p))return;const k=l.n+'|'+l.p;(ej[k]??={n:l.n,p:l.p,h:0}).h+=l.h});
- Object.values(ej).forEach(x=>add('Registro de horas','Horas cargadas en un proyecto sin cliente','',x.n+' · '+x.p,H(x.h)+' h','Asociar el proyecto a un cliente en Odoo',glab((R[x.n]||{}).ger)));
+ Object.values(ej).forEach(x=>add('Registro de horas','Horas cargadas en un proyecto sin cliente','',x.n+' · '+x.p,H(x.h)+' h','Asociar el proyecto a un cliente en Odoo',rg((R[x.n]||{}).ger,'',x.p,x.n)));
  D.recursos.forEach(p=>{if(!p.ger)add('Empleados','Recurso sin gerente asignado','',p.n,'','Asignar el gerente en la ficha del empleado','');if(!p.sal)add('Empleados','Recurso sin sueldo cargado','',p.n,'','Cargar el sueldo en la ficha del empleado','')});
  return E.sort((a,b)=>AREAS.indexOf(a.a)-AREAS.indexOf(b.a))}
 VIEWS.errores=()=>{const E=errores(),rs=[...new Set(E.map(x=>x.r).filter(Boolean))].sort();
