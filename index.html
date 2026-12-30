@@ -114,6 +114,11 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--s1);colo
 .gl{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:10px 0 0;font-size:13px}.gl dt{font-weight:600}.gl dd{margin:0;color:var(--tx2)}@media(max-width:600px){.gl{grid-template-columns:1fr}.gl dd{margin-bottom:6px}}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:650;cursor:pointer}.btn:hover{filter:brightness(1.1)}.ptbl td,.ptbl th{white-space:nowrap}.ptbl th:nth-child(2),.ptbl td:nth-child(2){text-align:left}.ptbl thead th{border:2px solid var(--tx);text-align:center}.ptbl tr.falt td{color:var(--bad);font-weight:600;border:1px solid var(--tx2)}.ptbl td.libre{background:color-mix(in srgb,var(--ok) 16%,var(--s1));box-shadow:inset 0 0 0 1px var(--ok)}.ptbl tr.tot td{border-top:2px solid var(--tx);border-bottom:2px solid var(--tx)}.stbl{background:color-mix(in srgb,var(--tx) 10%,var(--s1));border:2px solid var(--tx)}.stbl tr.subr td{padding:0;background:var(--bg)}.stbl tr.subr table td{border-bottom:1px solid var(--grid)}.stbl tr.subr table{width:100%}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+
+.cmpg{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:1000px){.cmpg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.cmpg{grid-template-columns:1fr}}
+.cmc h3{margin:0;font-size:13px;color:var(--tx2);font-weight:650}.cmc .big{font-size:22px;font-weight:700;margin:2px 0}.cmc .var{font-size:12px;color:var(--tx2)}
+.cmc svg{width:100%;height:auto;display:block;margin-top:6px}.cmc text{font-size:10px;fill:var(--tx2)}.cmc text.v{fill:var(--tx);font-weight:600}.cmc .sel{stroke:var(--tx);stroke-width:1.5}.cmc rect.b:hover{opacity:.8}
+.cmt{width:100%;border-collapse:collapse;font-size:13px}.cmt th,.cmt td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.cmt th:first-child,.cmt td:first-child{text-align:left}.cmt th{color:var(--tx2);font-weight:650;font-size:12px}
 </style>
 <script>
 const $=s=>document.querySelector(s);
@@ -122,7 +127,7 @@ const H=v=>n1.format(v),M=v=>'$ '+nf.format(Math.round(v)),MM=v=>'$ '+n1.format(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D,AV,TAB='resumen';
 const ROLE_ABBR={'Diseño gráfico':'Diseño','Editor de video':'Video','Consultor de gestión':'Gestión','Consultor estratégico':'Estratégico','Consultor IT':'IT'};
-const TABS=[['resumen','Resumen'],['roles','Perfiles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes'],['proyeccion','Proyección'],['errores','Errores']];
+const TABS=[['resumen','Resumen'],['roles','Perfiles'],['personas','Personas'],['clientes','Clientes'],['gerentes','Gerentes'],['proyeccion','Proyección'],['errores','Errores'],['comparacion','Comparación']];
 function workdays(y,m,hol){const out=[];const last=new Date(y,m,0).getDate();for(let d=1;d<=last;d++){const dt=new Date(y,m-1,d),w=dt.getDay(),iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(w>0&&w<6&&!hol.includes(iso))out.push(iso)}return out}
 function avance(){const [y,m]=D.mes.split('-').map(Number),days=workdays(y,m,D.feriados),t=new Date(),ti=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
  const tot=D.diasHab||days.length,cur=ti.startsWith(D.mes),done=Math.min(tot,cur?days.filter(d=>d<=ti).length:days.length);const hol=D.feriados.filter(f=>f.startsWith(D.mes)&&![0,6].includes(new Date(f+'T12:00:00').getDay()));return{total:tot,done,pct:done/tot,odoo:!!D.diasHab&&D.diasHab!==days.length,closed:!cur,first:days[0],last:days[days.length-1],hol}}
@@ -469,10 +474,30 @@ const GN={'Digital':'Equipo digital'};
 function aplicaFee(){D.facturas=$('#fee').checked?D.todas.filter(f=>f.fee):D.todas;D.totals={ars:D.facturas.reduce((a,f)=>a+f.ars,0)}}
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 async function loadMonth(id){try{const d=await getJSON(`datos/${id}.json`);d.gn=GN;d.todas=d.facturas;D=d;aplicaFee();init()}catch(e){$('#main').innerHTML='<div class="alert bad">No se pudieron cargar los datos de '+id+' ('+esc(e.message)+'). <button class="btn" onclick="location.reload()">Reintentar</button></div>'}}
-(async()=>{try{const IX=await getJSON('datos/indice.json');ACT=IX.actualizado;const ix=IX.meses.sort((a,b)=>b.id.localeCompare(a.id));
+(async()=>{try{const IX=await getJSON('datos/indice.json');ACT=IX.actualizado;const ix=IX.meses.sort((a,b)=>b.id.localeCompare(a.id));IXM=ix;
  const t=new Date(),cur=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;const def=ix.find(m=>m.id===cur)||ix[0];
  const s=$('#msel');s.innerHTML=ix.map(m=>`<option value="${m.id}">${m.nombre}</option>`).join('');s.value=def.id;s.onchange=()=>loadMonth(s.value);$('#fee').onchange=()=>{aplicaFee();init()};loadMonth(def.id)}
  catch(e){$('#main').innerHTML='<div class="alert bad">No se pudo cargar la lista de meses ('+esc(e.message)+'). <button class="btn" onclick="location.reload()">Reintentar</button></div>'}})();
+</script>
+<script>
+let IXM=[];const MC={};
+async function cargaMes(id){if(!MC[id])MC[id]=await getJSON(`datos/${id}.json`);return MC[id]}
+function metricas(d){const R=d.recursos,F=FQ()?d.facturas.filter(f=>f.fee):d.facturas;let vend=0,ars=0;F.forEach(f=>{ars+=f.ars;for(const k in f.h)vend+=f.h[k]});const s=k=>R.reduce((a,p)=>a+p[k],0);return{fact:s('fact'),disp:s('disp'),vend,plan:s('plan'),ejec:s('ejec'),ars}}
+const CMET=[['fact','Horas facturables','var(--c5)',H],['disp','Horas disponibles','var(--c1)',H],['vend','Horas vendidas','var(--c2)',H],['plan','Horas planificadas','var(--c3)',H],['ejec','Horas ejecutadas','var(--c4)',H],['ars','Facturación','var(--tx2)',v=>n1.format(v/1e6)+' M']];
+const MESC=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function cmpChart(k,col,fmt,L){const W=320,Hh=170,pt=22,pb=24,px=8,n=L.length,bw=(W-px*2)/n,mx=Math.max(...L.map(x=>x.m[k]),1);
+ const bars=L.map((x,i)=>{const v=x.m[k],h=(Hh-pt-pb)*v/mx,xx=px+i*bw+bw*.15,w=bw*.7,y=Hh-pb-h;
+  return `<g><rect class="b${x.sel?' sel':''}" x="${xx.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${col}"${x.cur?' fill-opacity=".45" stroke-dasharray="3 2" stroke="'+col+'"':''}><title>${esc(x.nombre)}${x.cur?' (mes en curso)':''}: ${k==='ars'?M(v):H(v)}${k==='ars'?'':' h'}</title></rect><text class="v" x="${(xx+w/2).toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle">${fmt(v)}</text><text x="${(xx+w/2).toFixed(1)}" y="${Hh-8}" text-anchor="middle">${x.lbl}</text></g>`}).join('');
+ return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${CMET.find(c=>c[0]===k)[1]}, últimos ${n} meses"><line x1="${px}" x2="${W-px}" y1="${Hh-pb}" y2="${Hh-pb}" stroke="var(--line)"/>${bars}</svg>`}
+const pc=(a,b)=>b?`${a>=b?'▲':'▼'} ${nf.format(Math.abs(Math.round((a/b-1)*1000)/10))}%`:'–';
+VIEWS.comparacion=()=>`<h2>Comparación <small>últimos 6 meses · ${FQ()?'solo fee':'todos los trabajos'}</small></h2><div id="cmp"><div class="alert">Cargando los meses…</div></div>`;
+AFTER.comparacion=async()=>{try{const t=new Date(),curId=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;
+ const ids=IXM.slice(0,6).map(m=>m.id).reverse(),DS=await Promise.all(ids.map(cargaMes));if(TAB!=='comparacion')return;
+ const L=DS.map((d,i)=>({id:ids[i],nombre:d.mesNombre,lbl:MESC[+ids[i].slice(5)-1],m:metricas(d),sel:ids[i]===D.mes,cur:ids[i]===curId}));const U=L[L.length-1],A=L[L.length-2];
+ const cards=CMET.map(([k,t,col,fmt])=>{const v=U.m[k],prev=A?A.m[k]:0;return `<div class="card cmc"><h3>${t}</h3><div class="big">${k==='ars'?MM(v):H(v)}${k==='ars'?'':' h'}</div><div class="var">${U.nombre}${U.cur?' (en curso)':''} · ${pc(v,prev)} vs ${A?A.nombre.split(' ')[0].toLowerCase():'mes anterior'}</div>${cmpChart(k,col,fmt,L)}</div>`}).join('');
+ const avg=k=>{const P=L.slice(0,-1);return P.length?P.reduce((a,x)=>a+x.m[k],0)/P.length:0};
+ const tabla=`<div class="card" style="margin-top:12px;overflow:auto"><table class="cmt"><thead><tr><th>Indicador</th>${L.map(x=>`<th>${x.lbl}${x.cur?' *':''}</th>`).join('')}<th>vs mes anterior</th><th>vs promedio previos</th></tr></thead><tbody>${CMET.map(([k,t,,fmt])=>`<tr><td><b>${t}</b></td>${L.map(x=>`<td>${k==='ars'?MM(x.m[k]):H(x.m[k])}</td>`).join('')}<td>${pc(U.m[k],A?A.m[k]:0)}</td><td>${pc(U.m[k],avg(k))}</td></tr>`).join('')}${[['Vendidas / disponibles','vend','disp'],['Planificadas / disponibles','plan','disp'],['Ejecutadas / planificadas','ejec','plan']].map(([t,a,b])=>`<tr><td>${t}</td>${L.map(x=>`<td>${x.m[b]?P(x.m[a]/x.m[b]):'–'}</td>`).join('')}<td colspan="2"></td></tr>`).join('')}</tbody></table></div>`;
+ $('#cmp').innerHTML=`<div class="grid cmpg">${cards}</div>${tabla}<p class="note">${L.some(x=>x.cur)?'* Mes en curso: las horas ejecutadas, las vendidas y la facturación todavía están incompletas, por eso su barra va más clara. ':''}Cada barra va desde cero. El mes que estás mirando en el selector aparece con borde oscuro. Los meses anteriores a diciembre se rearmaron desde Odoo con el equipo que estaba en cada mes.</p>`}catch(e){$('#cmp').innerHTML='<div class="alert bad">No se pudo armar la comparación ('+esc(e.message)+').</div>'}};
 </script>
 </body>
 </html>
