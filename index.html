@@ -489,7 +489,7 @@ function cmpChart(k,col,fmt,L){const W=320,Hh=170,pt=22,pb=24,px=8,n=L.length,bw
  const bars=L.map((x,i)=>{const v=x.m[k],h=(Hh-pt-pb)*v/mx,xx=px+i*bw+bw*.15,w=bw*.7,y=Hh-pb-h;
   return `<g><rect class="b${x.sel?' sel':''}" x="${xx.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${col}"${x.cur?' fill-opacity=".45" stroke-dasharray="3 2" stroke="'+col+'"':''}><title>${esc(x.nombre)}${x.cur?' (mes en curso)':''}: ${k==='ars'?M(v):H(v)}${k==='ars'?'':' h'}</title></rect><text class="v" x="${(xx+w/2).toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle">${fmt(v)}</text><text x="${(xx+w/2).toFixed(1)}" y="${Hh-8}" text-anchor="middle">${x.lbl}</text></g>`}).join('');
  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${CMET.find(c=>c[0]===k)[1]}, últimos ${n} meses"><line x1="${px}" x2="${W-px}" y1="${Hh-pb}" y2="${Hh-pb}" stroke="var(--line)"/>${bars}</svg>`}
-const pc=(a,b)=>b?`${a>=b?'▲':'▼'} ${nf.format(Math.abs(Math.round((a/b-1)*1000)/10))}%`:'–';
+const pc=(a,b)=>b?`<span style="color:var(${a>=b?'--ok':'--bad'});font-weight:600">${a>=b?'▲':'▼'} ${nf.format(Math.abs(Math.round((a/b-1)*1000)/10))}%</span>`:'–';
 VIEWS.comparacion=()=>`<h2>Comparación <small>últimos 6 meses · ${FQ()?'solo fee':'todos los trabajos'}</small></h2><div id="cmp"><div class="alert">Cargando los meses…</div></div>`;
 AFTER.comparacion=async()=>{try{const t=new Date(),curId=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;
  const ids=IXM.slice(0,6).map(m=>m.id).reverse(),DS=await Promise.all(ids.map(cargaMes));if(TAB!=='comparacion')return;
