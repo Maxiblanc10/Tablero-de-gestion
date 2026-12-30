@@ -1,8 +1,8 @@
 {
- "generado": "2026-12-30 13:58",
+ "generado": "2026-12-30 16:13",
  "actualizado": "2026-12-30",
  "mes": "2026-12",
- "total": 22,
+ "total": 21,
  "errores": [
   {
    "area": "Facturación",
@@ -234,17 +234,6 @@
    "valor": "744 h",
    "corregir": "Asignar una persona al turno en Planeación, o borrarlo",
    "responsable": "Mariana Presta"
-  },
-  {
-   "area": "Planificación",
-   "que": "Turno sin persona asignada",
-   "cliente": "Grupo Proglp",
-   "detalle": "Campaña Cultura ProGLP - S00326",
-   "link_odoo": "https://bwcomunicacion.odoo.com/odoo/planning.slot/5438",
-   "link_proyecto": "https://bwcomunicacion.odoo.com/odoo/project.project/205",
-   "valor": "116,7 h",
-   "corregir": "Asignar una persona al turno en Planeación, o borrarlo",
-   "responsable": ""
   }
  ]
 }
